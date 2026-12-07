@@ -129,11 +129,19 @@ describe('CardsHeader', () => {
     it('everything hidden: no chips and no «no cards yet» message', async () => {
       await seed();
       useCalendarCardFilter.getState().hideAll();
-      renderHeader({ calendarFiltered: true });
-      expect(await screen.findByRole('button', { name: /Add card/i })).toBeInTheDocument();
-      await waitFor(() => expect(testDb.cards.count()).resolves.toBe(3));
-      expect(screen.queryByRole('button', { name: /Vacation/i })).not.toBeInTheDocument();
-      expect(screen.queryByText(i18n.t('cards.noCards'))).not.toBeInTheDocument();
+      // Render the unfiltered row alongside so the wait proves the cards query
+      // resolved before the negative checks on the filtered row.
+      const filtered = renderHeader({ calendarFiltered: true });
+      const plain = renderHeader();
+      expect(
+        await within(plain.container).findByRole('button', { name: /Vacation/i }),
+      ).toBeInTheDocument();
+      const row = within(filtered.container);
+      await waitFor(() =>
+        expect(row.queryByRole('button', { name: /Vacation/i })).not.toBeInTheDocument(),
+      );
+      expect(row.queryByRole('button', { name: /Client|Other/i })).not.toBeInTheDocument();
+      expect(row.queryByText(i18n.t('cards.noCards'))).not.toBeInTheDocument();
     });
   });
 

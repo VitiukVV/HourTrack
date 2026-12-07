@@ -26,8 +26,9 @@ import { useCardsHeaderController } from './useCardsHeaderController';
 const restrictToRowAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 
 /**
- * Sticky header for the calendar page. Shows a horizontally scrolling
- * carousel of non-archived card chips, with an icon-only `+` button on
+ * Sticky card row for the calendar (`/`) and Day (`/day/:date`) pages. Shows a
+ * horizontally scrolling carousel of non-archived card chips — with
+ * `calendarFiltered` (spec 017) only the cards the calendar draws — with an icon-only `+` button on
  * the right (S19 UR-19-6 Task 15) and — when a card is active — an
  * adjacent 3-dot dropdown menu offering Edit / Archive for that card
  * (S19 UR-19-7 Task 16).
@@ -52,7 +53,7 @@ const restrictToRowAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 export function CardsHeader({
   calendarFiltered = false,
 }: {
-  /** Spec 017 — list only the cards the calendar draws (calendar page only). */
+  /** Spec 017 — set on the calendar route only: the row lists just the cards the calendar draws. */
   calendarFiltered?: boolean;
 } = {}) {
   const { t } = useTranslation();

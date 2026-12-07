@@ -109,6 +109,9 @@ two chips; «Show all» brings every chip back in the user's order.
 - No cards at all: the filter control is disabled.
 - A chosen card is archived/deleted on another device and arrives by sync: it drops out of the
   selection like a local archive.
+- A card restored from the archive while the selection is narrowed is shown.
+- A card created on another device that arrives by sync is not added automatically; the «N of M»
+  count shows it as hidden.
 - Other pages (Day page, Reports, Payments), sync, reminders and calendar export are not affected —
   the filter only changes what the calendar page draws.
 
@@ -122,15 +125,18 @@ two chips; «Show all» brings every chip back in the user's order.
 - **FR-003**: Month and week views MUST show only entries of cards that are on; days, dates, weekend
   and today highlights stay unchanged.
 - **FR-004**: Toggling a card MUST take effect immediately without leaving the calendar.
-- **FR-005**: While at least one card is off, the filter control MUST look distinct from its default
-  state and show the count of visible cards out of the total.
+- **FR-005**: While the selection is not «all», the filter control MUST look distinct from its
+  default state and show the count of visible cards out of the total — even when every listed card
+  is on (e.g. the only hidden card was archived: archived cards' entries are still hidden), and it
+  stays enabled so «Show all» is always reachable.
 - **FR-006**: The selection MUST survive switching month/week, paging periods and visiting other
   pages and coming back, and MUST reset to «all» when the app is opened anew (same lifetime as the
   Month/Week choice).
 - **FR-007**: Adding an entry for a hidden card (from any page) MUST turn that card on; a newly
   created card MUST be visible.
-- **FR-008**: The filter MUST NOT change stored data, totals, Reports, Payments, the Day page, sync
-  or calendar export.
+- **FR-008**: The filter MUST NOT change stored data, Reports, Payments, the Day page, sync or
+  calendar export. Totals drawn on the calendar page itself (the week agenda's week total) count
+  visible entries only, so a screenshot shows no other client's hours.
 - **FR-009**: The filter control and texts MUST be available in all three languages (en, uk, es)
   and be operable by keyboard and screen reader.
 - **FR-010**: The filter control MUST be a «Cards» button in the calendar header, opening a

@@ -293,7 +293,8 @@ describe('MonthView', () => {
       await waitFor(() => {
         expect(cell.querySelectorAll('[data-testid="entry-chip"]').length).toBe(1);
       });
-      // The hidden card's entry was not touched by the click.
+      // The entry went to the active card; the hidden card's entry was untouched.
+      expect(await testDb.entries.where({ cardId: a.id, date: '2026-05-14' }).count()).toBe(1);
       expect(await testDb.entries.where('cardId').equals(b.id).count()).toBe(1);
     });
   });

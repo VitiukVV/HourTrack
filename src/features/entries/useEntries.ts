@@ -121,10 +121,11 @@ export function useCreateEntryMutation(): UseMutationResult<Entry, Error, EntryC
   return useMutation({
     mutationFn: (input: EntryCreateInput) => createEntry(db, input),
     onSuccess: (created) => {
+      // Spec 017 — a new entry must not vanish behind the calendar filter.
+      // First: a local state update that cannot fail.
+      useCalendarCardFilter.getState().reveal(created.cardId);
       enqueueEntryPush('create', created.id);
       enqueueCalendarUpsert('createCalendarEvent', created.id);
-      // Spec 017 — a new entry must not vanish behind the calendar filter.
-      useCalendarCardFilter.getState().reveal(created.cardId);
     },
     // Hook-level (spec 009): a per-call `onError` only runs for the LATEST
     // `mutate` on the observer, so rapid taps used to lose all but one.

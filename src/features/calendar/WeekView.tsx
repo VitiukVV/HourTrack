@@ -42,7 +42,8 @@ export function WeekView() {
   const anchorDate = useCalendarView((s) => s.anchorDate);
 
   const query = useEntriesInRange({ mode: 'week', anchorDate });
-  // Spec 017 — only rendering is filtered by the calendar card selection.
+  // Spec 017 — only rendering is filtered by the calendar card selection;
+  // the day-click flow below keeps the unfiltered data.
   const visibleByDate = useVisibleEntriesByDate(query.data?.entriesByDate);
   // Spec 010 — paid marks. A failed read must not pass for "nothing paid":
   // the alert below says the marks are missing.

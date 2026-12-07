@@ -128,6 +128,8 @@ describe('useArchivedCardsQuery', () => {
 });
 
 describe('useCreateCardMutation', () => {
+  afterEach(() => useCalendarCardFilter.getState().showAll());
+
   it('a card created while the calendar is narrowed is shown (spec 017)', async () => {
     useCalendarCardFilter.getState().hideAll();
     const created = renderHook(() => useCreateCardMutation(), { wrapper: wrapper() });
@@ -136,7 +138,6 @@ describe('useCreateCardMutation', () => {
       id = (await created.result.current.mutateAsync(makeCardInput({ name: 'New' }))).id;
     });
     expect(useCalendarCardFilter.getState().visibleCardIds).toEqual([id]);
-    useCalendarCardFilter.getState().showAll();
   });
 
   it('creates a card and refreshes useCardsQuery', async () => {
@@ -320,6 +321,23 @@ describe('useRestoreCardMutation', () => {
 
     await waitFor(() => expect(archived.result.current.data).toHaveLength(0));
     await waitFor(() => expect(active.result.current.data).toHaveLength(1));
+  });
+});
+
+describe('useRestoreCardMutation — calendar card filter (spec 017)', () => {
+  afterEach(() => useCalendarCardFilter.getState().showAll());
+
+  it('a card restored while the calendar is narrowed is shown', async () => {
+    const card = await createCard(
+      testDb,
+      makeCardInput({ name: 'Back', isArchived: true, archivedAt: new Date().toISOString() }),
+    );
+    useCalendarCardFilter.getState().hideAll();
+    const restore = renderHook(() => useRestoreCardMutation(), { wrapper: wrapper() });
+    await act(async () => {
+      await restore.result.current.mutateAsync(card.id);
+    });
+    expect(useCalendarCardFilter.getState().visibleCardIds).toEqual([card.id]);
   });
 });
 

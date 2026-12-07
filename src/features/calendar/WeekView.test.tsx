@@ -14,6 +14,8 @@ import type { Card, Entry } from '@/shared/types';
 
 import { useCalendarCardFilter } from '@/features/cards/calendarCardFilterStore';
 
+import { formatDuration } from '@/shared/utils';
+
 import { WeekView } from './WeekView';
 import { useCalendarView } from './calendarStore';
 
@@ -240,6 +242,28 @@ describe('WeekView — responsive (S18)', () => {
 
     await waitFor(() => expect(screen.getAllByTestId('entry-chip')).toHaveLength(1));
     expect(screen.getByTestId('week-agenda-day-2026-05-13-empty')).toBeInTheDocument();
+    // The week total counts visible entries only (one 2h entry), so a
+    // screenshot shows no other client's hours.
+    expect(screen.getByTestId('week-agenda-total').textContent).toContain(formatDuration(120));
+  });
+
+  it('spec 017 — agenda for a week whose entries are all hidden shows the empty week', async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    const hidden = await createCard(testDb, makeCardInput({ name: 'Hidden' }));
+    await createEntry(testDb, makeEntryInput(hidden.id, '2026-05-13'));
+    useCalendarCardFilter.getState().hideAll();
+    renderWeek();
+    expect(await screen.findByTestId('week-agenda-empty')).toBeInTheDocument();
+    expect(screen.queryAllByTestId('entry-chip')).toHaveLength(0);
   });
 
   it('marks a paid cleaning in the agenda (010)', async () => {

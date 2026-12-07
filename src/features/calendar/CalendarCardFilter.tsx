@@ -17,7 +17,7 @@ import { useCardsQuery } from '@/features/cards/useCards';
  * Spec 017 — the «Cards» button in the calendar header: a checklist of the
  * non-archived cards deciding which ones the calendar draws. The popover stays
  * open while toggling so several cards can be chosen in a row. While the
- * selection is narrowed the trigger is filled and reads «Cards 2/7», so a
+ * selection is not «all» the trigger is filled and reads «Cards 2/7», so a
  * forgotten filter is never mistaken for missing entries.
  */
 export function CalendarCardFilter() {
@@ -29,7 +29,10 @@ export function CalendarCardFilter() {
   const cards = useMemo(() => cardsQuery.data ?? [], [cardsQuery.data]);
   const ids = useMemo(() => cards.map((c) => c.id), [cards]);
   const { shown, total } = visibleCount(selection, ids);
-  const narrowed = shown < total;
+  // Filtered means «not all», never «fewer shown than listed»: a selection
+  // that covers every active card still hides archived cards' entries (e.g.
+  // after the only hidden card was archived), and must not look switched off.
+  const narrowed = selection !== null;
 
   return (
     <Popover>
@@ -38,7 +41,7 @@ export function CalendarCardFilter() {
           type="button"
           variant={narrowed ? 'secondary' : 'outline'}
           size="sm"
-          disabled={total === 0}
+          disabled={total === 0 && !narrowed}
           data-testid="calendar-card-filter-trigger"
           data-narrowed={narrowed}
           aria-label={narrowed ? t('calendar.cardFilter.label', { shown, total }) : undefined}

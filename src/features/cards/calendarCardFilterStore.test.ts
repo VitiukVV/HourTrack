@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CALENDAR_CARD_FILTER_STORAGE_KEY,
@@ -91,13 +91,16 @@ describe('useCalendarCardFilter', () => {
     expect(sessionStorage.getItem(CALENDAR_CARD_FILTER_STORAGE_KEY)).toContain('"b"');
   });
 
-  it('rehydration rejects a malformed persisted value', async () => {
+  it('rehydration rejects a malformed persisted value, and says so', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     sessionStorage.setItem(
       CALENDAR_CARD_FILTER_STORAGE_KEY,
       JSON.stringify({ state: { visibleCardIds: [1, 'x'] }, version: 0 }),
     );
     await useCalendarCardFilter.persist.rehydrate();
     expect(selection()).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
 
     sessionStorage.setItem(
       CALENDAR_CARD_FILTER_STORAGE_KEY,

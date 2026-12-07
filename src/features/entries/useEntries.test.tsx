@@ -131,6 +131,8 @@ describe('useCreateEntryMutation', () => {
 });
 
 describe('useCreateEntryMutation — calendar card filter (spec 017)', () => {
+  afterEach(() => useCalendarCardFilter.getState().showAll());
+
   it('turns a hidden card on when an entry is added for it', async () => {
     const card = await createCard(testDb, makeCardInput({ name: 'Hidden' }));
     useCalendarCardFilter.getState().hideAll();
@@ -141,7 +143,6 @@ describe('useCreateEntryMutation — calendar card filter (spec 017)', () => {
     });
 
     expect(useCalendarCardFilter.getState().visibleCardIds).toEqual([card.id]);
-    useCalendarCardFilter.getState().showAll();
   });
 });
 

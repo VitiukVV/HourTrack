@@ -12,19 +12,12 @@ export const CALENDAR_CARD_FILTER_STORAGE_KEY = 'hourtrack:calendar-card-filter'
  */
 export type CalendarCardSelection = string[] | null;
 
-/**
- * Spec 017 — which cards the calendar page draws. View state only: never
- * synced, never backed up. sessionStorage gives the lifetime the user chose —
- * a reload keeps it, a new tab or a relaunched app starts at «all», so a
- * forgotten filter cannot hide entries for good.
- *
- * Invariant: the card active for adding entries is always visible. Hiding it
- * deactivates it; activating a hidden card (the Day page row is unfiltered)
- * reveals it.
- */
 interface CalendarCardFilterState {
   visibleCardIds: CalendarCardSelection;
-  /** `availableIds` (non-archived cards) is the baseline when leaving «all». */
+  /**
+   * `availableIds` (non-archived cards) is the baseline when leaving «all»,
+   * and a selection covering all of them collapses back to «all».
+   */
   toggle: (cardId: string, availableIds: string[]) => void;
   showAll: () => void;
   hideAll: () => void;
@@ -36,7 +29,10 @@ export function isCardVisible(selection: CalendarCardSelection, cardId: string):
   return selection === null || selection.includes(cardId);
 }
 
-/** `shown` counts only available cards, so archived/deleted ids drop out of N. */
+/**
+ * `shown` counts only ids still in `availableIds`, so a stale archived/deleted
+ * id left in the selection can't inflate `shown` past `total`.
+ */
 export function visibleCount(
   selection: CalendarCardSelection,
   availableIds: string[],
@@ -55,6 +51,17 @@ function isSelection(value: unknown): value is CalendarCardSelection {
   return value === null || (Array.isArray(value) && value.every((id) => typeof id === 'string'));
 }
 
+/**
+ * Spec 017 — which cards the calendar page draws. View state only: never
+ * synced, never backed up. sessionStorage gives the lifetime the user chose —
+ * a reload keeps it; a new tab or a fresh app launch normally starts at «all»
+ * (duplicated or session-restored tabs may keep it).
+ *
+ * Invariant: the card active for adding entries is always visible —
+ * `deactivateIfHidden` in `toggle`/`hideAll` clears a card the user hides, and
+ * the `useActiveCardStore.subscribe` at the bottom of this file reveals a card
+ * that becomes active (the Day page row is unfiltered).
+ */
 export const useCalendarCardFilter = create<CalendarCardFilterState>()(
   persist(
     (set, get) => ({
@@ -88,7 +95,11 @@ export const useCalendarCardFilter = create<CalendarCardFilterState>()(
       // hiding the calendar behind garbage.
       merge: (persisted, current) => {
         const value = (persisted as { visibleCardIds?: unknown } | undefined)?.visibleCardIds;
-        return { ...current, visibleCardIds: isSelection(value) ? value : null };
+        if (value !== undefined && !isSelection(value)) {
+          console.warn('[calendarCardFilter] ignoring malformed persisted selection:', value);
+          return { ...current, visibleCardIds: null };
+        }
+        return { ...current, visibleCardIds: value ?? null };
       },
     },
   ),

@@ -81,6 +81,24 @@ describe('CalendarCardFilter', () => {
     expect(screen.getByTestId('calendar-card-filter-trigger').textContent).toContain('1/3');
   });
 
+  it('still reads as filtered when the selection covers every active card but is not «all»', () => {
+    // e.g. the only hidden card was archived — archived cards' entries stay hidden.
+    useCalendarCardFilter.setState({ visibleCardIds: ['v', 'c', 'o'] });
+    render(<CalendarCardFilter />);
+    const trigger = screen.getByTestId('calendar-card-filter-trigger');
+    expect(trigger).toHaveAttribute('data-narrowed', 'true');
+    expect(trigger.textContent).toContain('3/3');
+  });
+
+  it('stays enabled and filtered while narrowed even if no cards are listed', () => {
+    cards = [];
+    useCalendarCardFilter.setState({ visibleCardIds: ['v'] });
+    render(<CalendarCardFilter />);
+    const trigger = screen.getByTestId('calendar-card-filter-trigger');
+    expect(trigger).toBeEnabled();
+    expect(trigger).toHaveAttribute('data-narrowed', 'true');
+  });
+
   it('is disabled when there are no cards', () => {
     cards = [];
     render(<CalendarCardFilter />);
