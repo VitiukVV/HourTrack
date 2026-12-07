@@ -25,6 +25,11 @@ describe('CalendarHeader', () => {
     expect(screen.getByRole('button', { name: /Week/i, pressed: false })).toBeInTheDocument();
   });
 
+  it('renders the «Cards» filter next to the view toggle (spec 017)', () => {
+    render(<CalendarHeader />);
+    expect(screen.getByTestId('calendar-card-filter-trigger')).toBeInTheDocument();
+  });
+
   it('renders Today, Previous and Next nav controls', () => {
     render(<CalendarHeader />);
     expect(screen.getByRole('button', { name: /Today/i })).toBeInTheDocument();

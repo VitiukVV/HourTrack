@@ -110,6 +110,13 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "hasNote": "Tiene nota",
+    "cardFilter": {
+      "button": "Tarjetas",
+      "label": "Tarjetas en el calendario: {{shown}} de {{total}} visibles",
+      "showAll": "Mostrar todas",
+      "hideAll": "Ocultar todas",
+      "panel": "Tarjetas a mostrar"
+    },
     "agenda": {
       "weekTotal": "Total de la semana",
       "noEntriesDay": "Sin entradas",
@@ -568,7 +575,8 @@
           "Toca una tarjeta para activarla: al tocar un día se añade un registro con ella, y al tocarlo otra vez se quita.",
           "Sin tarjeta activa, al tocar un día eliges una tarjeta o creas una nueva.",
           "Arrastra un registro a otro día; un toque deshace el traslado.",
-          "La vista semanal lista los registros con el total de la semana; los pagados van marcados."
+          "La vista semanal lista los registros con el total de la semana; los pagados van marcados.",
+          "El botón «Tarjetas» elige de qué tarjetas muestra registros el calendario; «Mostrar todas» lo devuelve todo. La elección dura hasta cerrar la app."
         ]
       },
       "entries": {
@@ -636,6 +644,14 @@
       }
     },
     "releases": {
+      "v1_13_0": {
+        "title": "Muestra en el calendario solo las tarjetas que necesitas",
+        "items": [
+          "Nuevo botón «Tarjetas» en el calendario: elige de qué tarjetas mostrar los registros — por ejemplo, solo un cliente y tus vacaciones.",
+          "«Ocultar todas» y «Mostrar todas» con un toque; mientras haya tarjetas ocultas, el botón indica cuántas se muestran.",
+          "La fila de tarjetas sobre el calendario también muestra solo las elegidas — práctico para una captura para un cliente."
+        ]
+      },
       "v1_12_1": {
         "title": "Sincronización más fiable entre dispositivos",
         "items": [

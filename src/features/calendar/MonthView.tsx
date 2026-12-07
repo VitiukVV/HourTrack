@@ -17,6 +17,7 @@ import { useCalendarView } from './calendarStore';
 import { useEntriesInRange } from '@/features/entries/useEntriesInRange';
 import { usePaymentsByEntry } from '@/features/payments/usePayments';
 import { useEntryDrag } from './useEntryDrag';
+import { useVisibleEntriesByDate } from './useVisibleEntriesByDate';
 import { weekdayMicroNames, weekdayShortNames } from '@/lib/i18n/calendarLocale';
 import { DayCell } from './DayCell';
 import { EntryChip } from './EntryChip';
@@ -40,6 +41,9 @@ export function MonthView() {
   const anchorDate = useCalendarView((s) => s.anchorDate);
 
   const query = useEntriesInRange({ mode: 'month', anchorDate });
+  // Spec 017 — only rendering is filtered by the calendar card selection;
+  // the day-click flow below keeps the unfiltered data.
+  const visibleByDate = useVisibleEntriesByDate(query.data?.entriesByDate);
   // Spec 010 — paid marks. A failed read must not pass for "nothing paid":
   // the alert below says the marks are missing.
   const paidQuery = usePaymentsByEntry();
@@ -160,7 +164,7 @@ export function MonthView() {
           <div className={cn('bg-foreground/20 grid grid-cols-7 gap-1')}>
             {days.map((day) => {
               const date = formatLocalDate(day);
-              const dayEntries = query.data!.entriesByDate.get(date) ?? [];
+              const dayEntries = visibleByDate?.get(date) ?? [];
               const dayOfWeek = day.getDay();
               return (
                 <DayCell

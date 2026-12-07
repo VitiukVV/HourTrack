@@ -26,11 +26,12 @@ import { useCardsHeaderController } from './useCardsHeaderController';
 const restrictToRowAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 
 /**
- * Sticky header for the calendar page. Shows a horizontally scrolling
- * carousel of non-archived card chips, with an icon-only `+` button on
- * the right (S19 UR-19-6 Task 15) and — when a card is active — an
- * adjacent 3-dot dropdown menu offering Edit / Archive for that card
- * (S19 UR-19-7 Task 16).
+ * Sticky card row for the calendar (`/`) and Day (`/day/:date`) pages. Shows a
+ * horizontally scrolling carousel of non-archived card chips — with
+ * `calendarFiltered` (spec 017) only the cards the calendar draws — with an
+ * icon-only `+` button on the right (S19 UR-19-6 Task 15) and — when a card
+ * is active — an adjacent 3-dot dropdown menu offering Edit / Archive for that
+ * card (S19 UR-19-7 Task 16).
  *
  * Clicking a chip toggles it active in the `useActiveCardStore`
  * (sessionStorage-backed, shared by S05 day-click flow). Right-click on a
@@ -49,7 +50,12 @@ const restrictToRowAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
  * (open + mode + card-being-edited, via `useCardsHeaderController`) so
  * AppLayout doesn't need to coordinate.
  */
-export function CardsHeader() {
+interface CardsHeaderProps {
+  /** Spec 017 — set on the calendar route only: the row lists just the cards the calendar draws. */
+  calendarFiltered?: boolean;
+}
+
+export function CardsHeader({ calendarFiltered = false }: CardsHeaderProps = {}) {
   const { t } = useTranslation();
   const {
     cardsQuery,
@@ -61,6 +67,7 @@ export function CardsHeader() {
     pendingArchive,
     setPendingArchive,
     cards,
+    rowCards,
     activeCard,
     handleEdit,
     handleArchive,
@@ -68,7 +75,7 @@ export function CardsHeader() {
     announcements,
     handleDragEnd,
     handleConfirmArchive,
-  } = useCardsHeaderController();
+  } = useCardsHeaderController({ calendarFiltered });
 
   return (
     <div data-testid="cards-header" className="border-border bg-background border-b">
@@ -86,7 +93,10 @@ export function CardsHeader() {
             screenReaderInstructions: { draggable: t('cards.reorder.instructions') },
           }}
         >
-          <SortableContext items={cards.map((c) => c.id)} strategy={horizontalListSortingStrategy}>
+          <SortableContext
+            items={rowCards.map((c) => c.id)}
+            strategy={horizontalListSortingStrategy}
+          >
             <div className="flex flex-1 scrollbar-none items-center gap-2 overflow-x-auto">
               {cardsQuery.isError && (
                 <span className="text-destructive text-xs" data-testid="cards-header-load-failed">
@@ -96,7 +106,7 @@ export function CardsHeader() {
               {cards.length === 0 && cardsQuery.isSuccess && (
                 <span className="text-muted-foreground text-xs">{t('cards.noCards')}</span>
               )}
-              {cards.map((card, idx) => {
+              {rowCards.map((card, idx) => {
                 // Cancel the native contextmenu (which mobile browsers fire on
                 // long-press) when the user is on a coarse pointer. Without this
                 // suppression iOS Safari / Chrome on Android display the system

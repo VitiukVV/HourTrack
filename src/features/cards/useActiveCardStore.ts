@@ -22,6 +22,9 @@ export const ACTIVE_CARD_STORAGE_KEY = 'hourtrack:active-card' as const;
  *   - `setActiveCardId(id)` — set the active card
  *   - `clearActive()`       — clear (equivalent to `setActiveCardId(null)`)
  *   - `toggleActive(id)`    — set if different, clear if same (UI helper)
+ *
+ * Subscribed to by `calendarCardFilterStore` (spec 017): a card that becomes
+ * active is revealed on the calendar.
  */
 export interface ActiveCardState {
   activeCardId: string | null;

@@ -10,6 +10,7 @@ import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { resolveCardReorder } from './cardReorder';
 import { useCardRowSensors } from './useCardRowSensors';
 import { useActiveCardStore } from './useActiveCardStore';
+import { isCardVisible, useCalendarCardFilter } from './calendarCardFilterStore';
 import { useArchiveCardMutation, useCardsQuery, useReorderCardsMutation } from './useCards';
 
 /**
@@ -17,8 +18,12 @@ import { useArchiveCardMutation, useCardsQuery, useReorderCardsMutation } from '
  * active card, the create/edit modal and archive-confirm state, and the
  * drag-to-reorder wiring (sensors, screen-reader announcements, drop →
  * reorder). The component keeps only the markup.
+ *
+ * `cards` is the full ordered list (reorder, announcements, active-card
+ * lookup); `rowCards` is what the row renders — narrowed to the calendar
+ * selection when `calendarFiltered` (spec 017).
  */
-export function useCardsHeaderController() {
+export function useCardsHeaderController({ calendarFiltered = false } = {}) {
   const { t } = useTranslation();
   const cardsQuery = useCardsQuery();
   const archive = useArchiveCardMutation();
@@ -42,9 +47,22 @@ export function useCardsHeaderController() {
   const [pendingArchive, setPendingArchive] = useState<Card | null>(null);
 
   // Memoised for its identity, not its cost: it is a dependency of the
-  // drag announcements below, and the `?? []` on an unresolved query would
-  // otherwise hand them a fresh array on every render.
+  // drag announcements and `rowCards` below, and the `?? []` on an
+  // unresolved query would otherwise hand them a fresh array on every render.
   const cards = useMemo(() => cardsQuery.data ?? [], [cardsQuery.data]);
+  // Spec 017 — on the calendar page the row lists only the cards the calendar
+  // draws, so a screenshot names no other client. Reorder and announcements
+  // keep resolving against the full list: a drop on a visible neighbour
+  // writes that neighbour's real position, and announced positions are
+  // full-list positions.
+  const selection = useCalendarCardFilter((s) => s.visibleCardIds);
+  const rowCards = useMemo(
+    () =>
+      calendarFiltered && selection !== null
+        ? cards.filter((c) => isCardVisible(selection, c.id))
+        : cards,
+    [calendarFiltered, selection, cards],
+  );
   const activeCard =
     activeCardId != null ? (cards.find((c) => c.id === activeCardId) ?? null) : null;
 
@@ -147,6 +165,7 @@ export function useCardsHeaderController() {
     pendingArchive,
     setPendingArchive,
     cards,
+    rowCards,
     activeCard,
     handleEdit,
     handleArchive,

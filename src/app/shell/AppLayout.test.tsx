@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '@/lib/i18n/i18n';
 
-import { db } from '@/lib/db';
+import { createCard, db } from '@/lib/db';
+import { useCalendarCardFilter } from '@/features/cards/calendarCardFilterStore';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 
 import { AppLayout } from './AppLayout';
@@ -168,6 +169,36 @@ describe('AppLayout — header / bottom-nav', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('cards-header')).toBeInTheDocument();
     });
+  });
+
+  it('filters the card row on the calendar only, never on the Day page (spec 017)', async () => {
+    const base = {
+      color: '#2563EB',
+      defaultDurationMin: 60,
+      defaultStartMinutes: 600,
+      rateType: 'hourly' as const,
+      hourlyRate: 10,
+      fixedTotal: null,
+      monthlyTotal: null,
+      defaultNote: null,
+      isArchived: false,
+      archivedAt: null,
+    };
+    await createCard(db, { ...base, id: 'shown-card', name: 'ShownCard', position: 0 });
+    await createCard(db, { ...base, id: 'hidden-card', name: 'HiddenCard', position: 1 });
+    useCalendarCardFilter.setState({ visibleCardIds: ['shown-card'] });
+    try {
+      const { unmount } = render(wrap('/', <AppLayout />));
+      expect(await screen.findByRole('button', { name: /ShownCard/ })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /HiddenCard/ })).not.toBeInTheDocument();
+      unmount();
+
+      render(wrap('/day/2026-05-14', <AppLayout />));
+      expect(await screen.findByRole('button', { name: /HiddenCard/ })).toBeInTheDocument();
+    } finally {
+      useCalendarCardFilter.getState().showAll();
+      await db.cards.clear();
+    }
   });
 
   it('links Purchases between Payments and Settings in the bottom nav (spec 015)', () => {

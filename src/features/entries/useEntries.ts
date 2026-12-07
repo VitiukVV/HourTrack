@@ -15,6 +15,7 @@ import {
 import { useLiveRead, type LiveRead } from '@/lib/db/useLiveRead';
 import i18n from '@/lib/i18n/i18n';
 import { enqueueSync } from '@/features/sync/enqueueSync';
+import { useCalendarCardFilter } from '@/features/cards/calendarCardFilterStore';
 
 /**
  * Notify the SyncManager that an entry change should be pushed to Drive.
@@ -120,6 +121,9 @@ export function useCreateEntryMutation(): UseMutationResult<Entry, Error, EntryC
   return useMutation({
     mutationFn: (input: EntryCreateInput) => createEntry(db, input),
     onSuccess: (created) => {
+      // Spec 017 — a new entry must not vanish behind the calendar filter.
+      // First: a local state update that cannot fail.
+      useCalendarCardFilter.getState().reveal(created.cardId);
       enqueueEntryPush('create', created.id);
       enqueueCalendarUpsert('createCalendarEvent', created.id);
     },

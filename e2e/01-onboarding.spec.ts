@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { seedAuthedSession } from './fixtures/auth';
-import { waitForAppDb } from './fixtures/db';
+import { waitForAppDb, waitForOnboardingSeen } from './fixtures/db';
 import { mockCalendarApis, mockDriveApis, mockGisToken } from './fixtures/mockGoogle';
 
 /**
@@ -68,6 +68,8 @@ test('Onboarding tour activates on first sign-in, walks through 3 steps, and nev
 
   // Tour should disappear.
   await expect(page.getByTestId('onboarding-tour')).toBeHidden();
+  // The dismissal is written fire-and-forget; reload only once it committed.
+  await waitForOnboardingSeen(page);
 
   // Reload and confirm it doesn't re-appear.
   await page.reload();
@@ -121,6 +123,7 @@ test('Onboarding tour completion (Done on Step 3) persists onboardingSeen', asyn
   await expect(page.getByText(/Click days in the calendar to log work/i)).toBeVisible();
   await page.getByTestId('onboarding-next').click();
   await expect(page.getByTestId('onboarding-tour')).toBeHidden();
+  await waitForOnboardingSeen(page);
 
   // Reload — persistence check.
   await page.reload();

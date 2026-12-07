@@ -70,3 +70,40 @@ export async function waitForAppDb(page: Page): Promise<void> {
     { timeout: 15_000 },
   );
 }
+
+/**
+ * Wait until the stored `settings.onboardingSeen` is `true`.
+ *
+ * Dismissing the tour hides it at once and writes the flag fire-and-forget.
+ * A spec that reloads right after the tour disappears can abort that write
+ * before it commits (seen on CI: reload ~40 ms after Skip), and the tour then
+ * legitimately comes back. Gate the reload on the write having committed.
+ */
+export async function waitForOnboardingSeen(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const req = indexedDB.open('hourtrack'); // DB exists by now — join, never bump
+        req.onsuccess = () => {
+          const db = req.result;
+          const getReq = db
+            .transaction('settings', 'readonly')
+            .objectStore('settings')
+            .get('current');
+          getReq.onsuccess = () => {
+            db.close();
+            resolve(
+              (getReq.result as { onboardingSeen?: boolean } | undefined)?.onboardingSeen === true,
+            );
+          };
+          getReq.onerror = () => {
+            db.close();
+            resolve(false);
+          };
+        };
+        req.onerror = () => resolve(false);
+      }),
+    null,
+    { timeout: 10_000 },
+  );
+}

@@ -97,7 +97,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        {showCardsHeader && <CardsHeader />}
+        {showCardsHeader && <CardsHeader calendarFiltered={location.pathname === '/'} />}
       </div>
 
       <div className="px-4">

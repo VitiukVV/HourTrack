@@ -21,6 +21,7 @@ import {
 import { useLiveRead, type LiveRead } from '@/lib/db/useLiveRead';
 import { enqueueSync } from '@/features/sync/enqueueSync';
 
+import { useCalendarCardFilter } from './calendarCardFilterStore';
 import { resolveReorderAnchor } from './cardReorder';
 
 /**
@@ -217,7 +218,11 @@ export function useCardQuery(id: string | null | undefined): LiveRead<Card | und
 export function useCreateCardMutation(): UseMutationResult<Card, Error, CardCreateInput> {
   return useMutation({
     mutationFn: (input: CardCreateInput) => createCard(db, input),
-    onSuccess: (created) => enqueueCardPush('create', created.id),
+    onSuccess: (created) => {
+      // Spec 017 — a fresh card is never hidden without the user asking.
+      useCalendarCardFilter.getState().reveal(created.id);
+      enqueueCardPush('create', created.id);
+    },
   });
 }
 
@@ -296,6 +301,9 @@ export function useRestoreCardMutation(): UseMutationResult<Card, Error, string>
       toast.error(i18n.t('cards.restoreFailed'));
     },
     onSuccess: (updated) => {
+      // Spec 017 — a card brought back from the archive is not hidden behind
+      // the calendar filter without the user asking.
+      useCalendarCardFilter.getState().reveal(updated.id);
       enqueueCardPush('update', updated.id);
       // S12 restore-from-archive: the archive cascade deleted all remote
       // events and cleared `googleEventId` for every entry on the card.

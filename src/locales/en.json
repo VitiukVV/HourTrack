@@ -110,6 +110,13 @@
     "previous": "Previous",
     "next": "Next",
     "hasNote": "Has note",
+    "cardFilter": {
+      "button": "Cards",
+      "label": "Cards on the calendar: {{shown}} of {{total}} shown",
+      "showAll": "Show all",
+      "hideAll": "Hide all",
+      "panel": "Cards to show"
+    },
     "agenda": {
       "weekTotal": "Week total",
       "noEntriesDay": "No entries",
@@ -568,7 +575,8 @@
           "Tap a card to make it active — then tapping a day adds an entry for it, and tapping again removes it.",
           "With no active card, tapping a day lets you pick a card or create a new one.",
           "Drag an entry to another day; one tap undoes the move.",
-          "The week view lists entries with a weekly total; paid entries are marked."
+          "The week view lists entries with a weekly total; paid entries are marked.",
+          "The «Cards» button chooses whose entries the calendar shows; «Show all» brings everything back. The choice lasts until you close the app."
         ]
       },
       "entries": {
@@ -636,6 +644,14 @@
       }
     },
     "releases": {
+      "v1_13_0": {
+        "title": "Show only the cards you need on the calendar",
+        "items": [
+          "New «Cards» button on the calendar: choose whose entries to show — for example, just one client and your vacation.",
+          "«Hide all» and «Show all» in one tap; while some cards are hidden, the button shows how many are shown.",
+          "The card row above the calendar also shows only the chosen cards — handy for a screenshot for a client."
+        ]
+      },
       "v1_12_1": {
         "title": "More reliable sync between devices",
         "items": [
