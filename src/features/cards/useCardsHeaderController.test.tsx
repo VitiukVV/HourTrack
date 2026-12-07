@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Card } from '@/shared/types';
 
+import { useCalendarCardFilter } from './calendarCardFilterStore';
 import { useCardsHeaderController } from './useCardsHeaderController';
 
 /** Spec 008 — drop → reorder decisions, tested without rendering the row. */
@@ -11,6 +12,7 @@ import { useCardsHeaderController } from './useCardsHeaderController';
 const cards = [
   { id: 'a', name: 'A' },
   { id: 'b', name: 'B' },
+  { id: 'c', name: 'C' },
 ] as Card[];
 const reorderMutate = vi.fn();
 const archiveMutateAsync = vi.fn();
@@ -27,6 +29,24 @@ const drop = (active: string, over: string | null) =>
 
 afterEach(() => {
   vi.clearAllMocks();
+  useCalendarCardFilter.getState().showAll();
+});
+
+describe('useCardsHeaderController — calendar card filter (spec 017)', () => {
+  it('rowCards follows the selection only when calendarFiltered', () => {
+    useCalendarCardFilter.setState({ visibleCardIds: ['a', 'c'] });
+    const filtered = renderHook(() => useCardsHeaderController({ calendarFiltered: true }));
+    expect(filtered.result.current.rowCards.map((c) => c.id)).toEqual(['a', 'c']);
+    const plain = renderHook(() => useCardsHeaderController());
+    expect(plain.result.current.rowCards.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('a drop on a visible neighbour writes its index in the full list', () => {
+    useCalendarCardFilter.setState({ visibleCardIds: ['a', 'c'] });
+    const { result } = renderHook(() => useCardsHeaderController({ calendarFiltered: true }));
+    act(() => result.current.handleDragEnd(drop('a', 'c')));
+    expect(reorderMutate).toHaveBeenCalledWith({ cardId: 'a', toIndex: 2 });
+  });
 });
 
 describe('useCardsHeaderController — drag end', () => {

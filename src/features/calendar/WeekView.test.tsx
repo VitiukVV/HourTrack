@@ -12,6 +12,8 @@ import type * as dbModule from '@/lib/db';
 import { HourTrackDB, createCard, createEntry, createPayment, initDB } from '@/lib/db';
 import type { Card, Entry } from '@/shared/types';
 
+import { useCalendarCardFilter } from '@/features/cards/calendarCardFilterStore';
+
 import { WeekView } from './WeekView';
 import { useCalendarView } from './calendarStore';
 
@@ -90,6 +92,7 @@ beforeEach(async () => {
   await testDb.open();
   await initDB(testDb);
   sessionStorage.clear();
+  useCalendarCardFilter.getState().showAll();
   // 2026-05-14 is a Thursday → week is Mon 11 – Sun 17 May.
   useCalendarView.setState({ mode: 'week', anchorDate: '2026-05-14' });
 });
@@ -142,6 +145,19 @@ describe('WeekView', () => {
   // column paints its own `bg-background` so the gap shows through as a
   // clearly visible divider. Mirrors the MonthView grid divider scheme so
   // both views read as discrete-day cards even with full card-color chips.
+  it('spec 017 — grid shows only entries of chosen cards', async () => {
+    const shown = await createCard(testDb, makeCardInput({ name: 'Shown' }));
+    const hidden = await createCard(testDb, makeCardInput({ name: 'Hidden' }));
+    await createEntry(testDb, makeEntryInput(shown.id, '2026-05-12'));
+    await createEntry(testDb, makeEntryInput(hidden.id, '2026-05-12'));
+    useCalendarCardFilter.getState().toggle(hidden.id, [shown.id, hidden.id]);
+    renderWeek();
+    const col = await screen.findByTestId('week-day-2026-05-12');
+    await waitFor(() => {
+      expect(col.querySelectorAll('[data-testid="entry-chip"]').length).toBe(1);
+    });
+  });
+
   it('renders 7 columns with the foreground-tinted grid divider', async () => {
     renderWeek();
     const cols = await screen.findAllByTestId(/^week-day-/);
@@ -202,6 +218,28 @@ describe('WeekView — responsive (S18)', () => {
 
     expect(await screen.findByTestId('week-view-agenda-wrap')).toBeInTheDocument();
     expect(screen.queryByTestId('week-view-grid')).not.toBeInTheDocument();
+  });
+
+  it('spec 017 — agenda shows only chosen cards; a fully hidden day reads empty', async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    const shown = await createCard(testDb, makeCardInput({ name: 'Shown' }));
+    const hidden = await createCard(testDb, makeCardInput({ name: 'Hidden' }));
+    await createEntry(testDb, makeEntryInput(shown.id, '2026-05-12'));
+    await createEntry(testDb, makeEntryInput(hidden.id, '2026-05-13'));
+    useCalendarCardFilter.getState().toggle(hidden.id, [shown.id, hidden.id]);
+    renderWeek();
+
+    await waitFor(() => expect(screen.getAllByTestId('entry-chip')).toHaveLength(1));
+    expect(screen.getByTestId('week-agenda-day-2026-05-13-empty')).toBeInTheDocument();
   });
 
   it('marks a paid cleaning in the agenda (010)', async () => {

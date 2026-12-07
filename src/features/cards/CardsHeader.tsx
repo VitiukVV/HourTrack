@@ -49,7 +49,12 @@ const restrictToRowAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
  * (open + mode + card-being-edited, via `useCardsHeaderController`) so
  * AppLayout doesn't need to coordinate.
  */
-export function CardsHeader() {
+export function CardsHeader({
+  calendarFiltered = false,
+}: {
+  /** Spec 017 — list only the cards the calendar draws (calendar page only). */
+  calendarFiltered?: boolean;
+} = {}) {
   const { t } = useTranslation();
   const {
     cardsQuery,
@@ -61,6 +66,7 @@ export function CardsHeader() {
     pendingArchive,
     setPendingArchive,
     cards,
+    rowCards,
     activeCard,
     handleEdit,
     handleArchive,
@@ -68,7 +74,7 @@ export function CardsHeader() {
     announcements,
     handleDragEnd,
     handleConfirmArchive,
-  } = useCardsHeaderController();
+  } = useCardsHeaderController({ calendarFiltered });
 
   return (
     <div data-testid="cards-header" className="border-border bg-background border-b">
@@ -86,7 +92,10 @@ export function CardsHeader() {
             screenReaderInstructions: { draggable: t('cards.reorder.instructions') },
           }}
         >
-          <SortableContext items={cards.map((c) => c.id)} strategy={horizontalListSortingStrategy}>
+          <SortableContext
+            items={rowCards.map((c) => c.id)}
+            strategy={horizontalListSortingStrategy}
+          >
             <div className="flex flex-1 scrollbar-none items-center gap-2 overflow-x-auto">
               {cardsQuery.isError && (
                 <span className="text-destructive text-xs" data-testid="cards-header-load-failed">
@@ -96,7 +105,7 @@ export function CardsHeader() {
               {cards.length === 0 && cardsQuery.isSuccess && (
                 <span className="text-muted-foreground text-xs">{t('cards.noCards')}</span>
               )}
-              {cards.map((card, idx) => {
+              {rowCards.map((card, idx) => {
                 // Cancel the native contextmenu (which mobile browsers fire on
                 // long-press) when the user is on a coarse pointer. Without this
                 // suppression iOS Safari / Chrome on Android display the system

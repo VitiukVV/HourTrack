@@ -21,6 +21,7 @@ import {
 import { useLiveRead, type LiveRead } from '@/lib/db/useLiveRead';
 import { enqueueSync } from '@/features/sync/enqueueSync';
 
+import { useCalendarCardFilter } from './calendarCardFilterStore';
 import { resolveReorderAnchor } from './cardReorder';
 
 /**
@@ -217,7 +218,11 @@ export function useCardQuery(id: string | null | undefined): LiveRead<Card | und
 export function useCreateCardMutation(): UseMutationResult<Card, Error, CardCreateInput> {
   return useMutation({
     mutationFn: (input: CardCreateInput) => createCard(db, input),
-    onSuccess: (created) => enqueueCardPush('create', created.id),
+    onSuccess: (created) => {
+      enqueueCardPush('create', created.id);
+      // Spec 017 — a fresh card is never hidden without the user asking.
+      useCalendarCardFilter.getState().reveal(created.id);
+    },
   });
 }
 

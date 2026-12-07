@@ -32,6 +32,7 @@ import {
   useRestoreCardMutation,
   useUpdateCardMutation,
 } from './useCards';
+import { useCalendarCardFilter } from './calendarCardFilterStore';
 
 vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -127,6 +128,17 @@ describe('useArchivedCardsQuery', () => {
 });
 
 describe('useCreateCardMutation', () => {
+  it('a card created while the calendar is narrowed is shown (spec 017)', async () => {
+    useCalendarCardFilter.getState().hideAll();
+    const created = renderHook(() => useCreateCardMutation(), { wrapper: wrapper() });
+    let id = '';
+    await act(async () => {
+      id = (await created.result.current.mutateAsync(makeCardInput({ name: 'New' }))).id;
+    });
+    expect(useCalendarCardFilter.getState().visibleCardIds).toEqual([id]);
+    useCalendarCardFilter.getState().showAll();
+  });
+
   it('creates a card and refreshes useCardsQuery', async () => {
     const W = wrapper();
     const created = renderHook(() => useCreateCardMutation(), { wrapper: W });

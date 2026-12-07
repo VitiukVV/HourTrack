@@ -14,6 +14,7 @@ import { HourTrackDB, createCard, createEntry, createPayment, initDB } from '@/l
 import type { Card, Entry } from '@/shared/types';
 
 import { useActiveCardStore } from '@/features/cards/useActiveCardStore';
+import { useCalendarCardFilter } from '@/features/cards/calendarCardFilterStore';
 
 import { MonthView } from './MonthView';
 import { useCalendarView } from './calendarStore';
@@ -94,6 +95,7 @@ beforeEach(async () => {
   await initDB(testDb);
   sessionStorage.clear();
   useActiveCardStore.getState().clearActive();
+  useCalendarCardFilter.getState().showAll();
   // 2026-05-14 is a Thursday in May 2026. Grid is 27 Apr - 31 May = 35 cells.
   useCalendarView.setState({ mode: 'month', anchorDate: '2026-05-14' });
 });
@@ -251,6 +253,48 @@ describe('MonthView', () => {
     // correct flake-free signal.
     await waitFor(() => {
       expect(cell.querySelectorAll('[data-testid="entry-chip"]').length).toBe(1);
+    });
+  });
+
+  describe('spec 017 — calendar card filter', () => {
+    it('shows only entries of the chosen cards', async () => {
+      const a = await createCard(testDb, makeCardInput({ name: 'Vacation', position: 0 }));
+      const b = await createCard(testDb, makeCardInput({ name: 'Client', position: 1 }));
+      const c = await createCard(testDb, makeCardInput({ name: 'Other', position: 2 }));
+      await createEntry(testDb, makeEntryInput(a.id, '2026-05-14'));
+      await createEntry(testDb, makeEntryInput(b.id, '2026-05-14'));
+      await createEntry(testDb, makeEntryInput(c.id, '2026-05-15'));
+      useCalendarCardFilter.getState().hideAll();
+      useCalendarCardFilter.getState().toggle(a.id, [a.id, b.id, c.id]);
+      useCalendarCardFilter.getState().toggle(b.id, [a.id, b.id, c.id]);
+
+      renderMonth();
+      const day14 = await screen.findByTestId('day-cell-2026-05-14');
+      await waitFor(() => {
+        expect(day14.querySelectorAll('[data-testid="entry-chip"]').length).toBe(2);
+      });
+      const day15 = screen.getByTestId('day-cell-2026-05-15');
+      expect(day15.querySelectorAll('[data-testid="entry-chip"]').length).toBe(0);
+    });
+
+    it('day-click with a visible active card still creates an entry while narrowed', async () => {
+      const a = await createCard(testDb, makeCardInput({ name: 'Vacation' }));
+      const b = await createCard(testDb, makeCardInput({ name: 'Client' }));
+      await createEntry(testDb, makeEntryInput(b.id, '2026-05-14'));
+      useCalendarCardFilter.getState().toggle(b.id, [a.id, b.id]);
+      useActiveCardStore.getState().setActiveCardId(a.id);
+
+      renderMonth();
+      const cell = await screen.findByTestId('day-cell-2026-05-14');
+      await waitFor(() => {
+        expect(cell.querySelectorAll('[data-testid="entry-chip"]').length).toBe(0);
+      });
+      await userEvent.setup().click(cell);
+      await waitFor(() => {
+        expect(cell.querySelectorAll('[data-testid="entry-chip"]').length).toBe(1);
+      });
+      // The hidden card's entry was not touched by the click.
+      expect(await testDb.entries.where('cardId').equals(b.id).count()).toBe(1);
     });
   });
 

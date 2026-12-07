@@ -15,6 +15,7 @@ import type { Card } from '@/shared/types';
 import { resolveCardReorder } from './cardReorder';
 import { CardsHeader } from './CardsHeader';
 import { useActiveCardStore } from './useActiveCardStore';
+import { useCalendarCardFilter } from './calendarCardFilterStore';
 
 let testDb: HourTrackDB;
 
@@ -49,7 +50,7 @@ function makeCardInput(overrides: Partial<Card> = {}): Omit<Card, 'createdAt' | 
   };
 }
 
-function renderHeader() {
+function renderHeader(props: { calendarFiltered?: boolean } = {}) {
   const qc = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0, staleTime: 0 },
@@ -59,7 +60,7 @@ function renderHeader() {
   function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
   }
-  return render(<CardsHeader />, { wrapper: Wrapper });
+  return render(<CardsHeader {...props} />, { wrapper: Wrapper });
 }
 
 beforeEach(async () => {
@@ -68,6 +69,7 @@ beforeEach(async () => {
   await initDB(testDb);
   sessionStorage.clear();
   useActiveCardStore.getState().clearActive();
+  useCalendarCardFilter.getState().showAll();
 });
 
 afterEach(async () => {
@@ -100,6 +102,39 @@ describe('CardsHeader', () => {
     expect(await screen.findByRole('button', { name: /Active1/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Active2/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /ArchivedOne/i })).not.toBeInTheDocument();
+  });
+
+  describe('spec 017 — calendar card filter', () => {
+    async function seed() {
+      const a = await createCard(testDb, makeCardInput({ name: 'Vacation', position: 0 }));
+      const b = await createCard(testDb, makeCardInput({ name: 'Client', position: 1 }));
+      const c = await createCard(testDb, makeCardInput({ name: 'Other', position: 2 }));
+      useCalendarCardFilter.getState().toggle(c.id, [a.id, b.id, c.id]);
+    }
+
+    it('on the calendar page lists only the chosen cards', async () => {
+      await seed();
+      renderHeader({ calendarFiltered: true });
+      expect(await screen.findByRole('button', { name: /Vacation/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Client/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Other/i })).not.toBeInTheDocument();
+    });
+
+    it('elsewhere (Day page) lists every card', async () => {
+      await seed();
+      renderHeader();
+      expect(await screen.findByRole('button', { name: /Other/i })).toBeInTheDocument();
+    });
+
+    it('everything hidden: no chips and no «no cards yet» message', async () => {
+      await seed();
+      useCalendarCardFilter.getState().hideAll();
+      renderHeader({ calendarFiltered: true });
+      expect(await screen.findByRole('button', { name: /Add card/i })).toBeInTheDocument();
+      await waitFor(() => expect(testDb.cards.count()).resolves.toBe(3));
+      expect(screen.queryByRole('button', { name: /Vacation/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(i18n.t('cards.noCards'))).not.toBeInTheDocument();
+    });
   });
 
   it('clicking a chip activates that card in the store', async () => {

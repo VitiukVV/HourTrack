@@ -18,6 +18,7 @@ import {
   useUpdateEntryMutation,
 } from './useEntries';
 import { useEntriesInRange } from './useEntriesInRange';
+import { useCalendarCardFilter } from '@/features/cards/calendarCardFilterStore';
 
 let testDb: HourTrackDB;
 type DbModule = typeof dbModule;
@@ -126,6 +127,21 @@ describe('useCreateEntryMutation', () => {
 
     await waitFor(() => expect(list.result.current.data).toHaveLength(1));
     expect(list.result.current.data?.[0]?.durationMin).toBe(90);
+  });
+});
+
+describe('useCreateEntryMutation — calendar card filter (spec 017)', () => {
+  it('turns a hidden card on when an entry is added for it', async () => {
+    const card = await createCard(testDb, makeCardInput({ name: 'Hidden' }));
+    useCalendarCardFilter.getState().hideAll();
+    const create = renderHook(() => useCreateEntryMutation(), { wrapper: wrapper() });
+
+    await act(async () => {
+      await create.result.current.mutateAsync(makeEntryInput(card.id, '2026-05-14'));
+    });
+
+    expect(useCalendarCardFilter.getState().visibleCardIds).toEqual([card.id]);
+    useCalendarCardFilter.getState().showAll();
   });
 });
 
