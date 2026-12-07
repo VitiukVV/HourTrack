@@ -47,8 +47,8 @@ export function useCardsHeaderController({ calendarFiltered = false } = {}) {
   const [pendingArchive, setPendingArchive] = useState<Card | null>(null);
 
   // Memoised for its identity, not its cost: it is a dependency of the
-  // drag announcements and `rowCards` below, and the `?? []` on an unresolved query would
-  // otherwise hand them a fresh array on every render.
+  // drag announcements and `rowCards` below, and the `?? []` on an
+  // unresolved query would otherwise hand them a fresh array on every render.
   const cards = useMemo(() => cardsQuery.data ?? [], [cardsQuery.data]);
   // Spec 017 — on the calendar page the row lists only the cards the calendar
   // draws, so a screenshot names no other client. Reorder and announcements

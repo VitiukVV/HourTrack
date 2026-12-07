@@ -28,10 +28,10 @@ const restrictToRowAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 /**
  * Sticky card row for the calendar (`/`) and Day (`/day/:date`) pages. Shows a
  * horizontally scrolling carousel of non-archived card chips — with
- * `calendarFiltered` (spec 017) only the cards the calendar draws — with an icon-only `+` button on
- * the right (S19 UR-19-6 Task 15) and — when a card is active — an
- * adjacent 3-dot dropdown menu offering Edit / Archive for that card
- * (S19 UR-19-7 Task 16).
+ * `calendarFiltered` (spec 017) only the cards the calendar draws — with an
+ * icon-only `+` button on the right (S19 UR-19-6 Task 15) and — when a card
+ * is active — an adjacent 3-dot dropdown menu offering Edit / Archive for that
+ * card (S19 UR-19-7 Task 16).
  *
  * Clicking a chip toggles it active in the `useActiveCardStore`
  * (sessionStorage-backed, shared by S05 day-click flow). Right-click on a
@@ -50,12 +50,12 @@ const restrictToRowAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
  * (open + mode + card-being-edited, via `useCardsHeaderController`) so
  * AppLayout doesn't need to coordinate.
  */
-export function CardsHeader({
-  calendarFiltered = false,
-}: {
+interface CardsHeaderProps {
   /** Spec 017 — set on the calendar route only: the row lists just the cards the calendar draws. */
   calendarFiltered?: boolean;
-} = {}) {
+}
+
+export function CardsHeader({ calendarFiltered = false }: CardsHeaderProps = {}) {
   const { t } = useTranslation();
   const {
     cardsQuery,

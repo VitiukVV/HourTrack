@@ -11,8 +11,8 @@ import { useCalendarView } from './calendarStore';
 
 /**
  * Top strip of the calendar surface. Hosts the [Month | Week] view toggle and
- * the «Cards» filter (`CalendarCardFilter`, spec 017), the localized title (month + year in month mode, `DD.MM – DD.MM` range in
- * week mode), and the Previous / Today / Next nav controls wired straight
+ * the «Cards» filter (`CalendarCardFilter`, spec 017), the localized title
+ * (month + year in month mode, `DD.MM – DD.MM` range in week mode), and the Previous / Today / Next nav controls wired straight
  * through to `useCalendarView`.
  *
  * Accessibility: each icon button carries an accessible name via
@@ -36,7 +36,8 @@ export function CalendarHeader() {
       className="border-border bg-background sticky top-[var(--ht-sticky-chrome,6.25rem)] z-10 border-b"
     >
       {/* S18 — on `< sm` the header packs into 2 rows (row 1: view
-          toggle + card filter; row 2: title + nav) so a 375px viewport never wraps in awkward shapes.
+          toggle + card filter; row 2: title + nav) so a 375px viewport
+          never wraps in awkward shapes.
           On `sm:+` the legacy single-row layout returns. */}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-2 py-2 sm:px-4">
         <div className="flex items-center gap-2">
