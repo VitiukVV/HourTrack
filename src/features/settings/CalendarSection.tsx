@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ResyncModal } from '@/features/calendar-sync/ResyncModal';
 import { enqueueSync } from '@/features/sync/enqueueSync';
-import { db, disconnectCalendar } from '@/lib/db';
+import { getSyncManager } from '@/features/sync/SyncManager';
+import { db, updateSettings } from '@/lib/db';
 
 import { SettingsSection } from './SettingsSection';
 import { useCalendarConnection } from './useCalendarConnection';
@@ -19,42 +20,41 @@ import { useCalendarConnection } from './useCalendarConnection';
  * Branches by auth + scope state:
  *   - anonymous          -> "Sign in with Google" hint (matches other sections)
  *   - authed, no scope   -> re-consent message
- *   - authed, with scope -> connected status, Re-sync All, Disconnect
+ *   - authed, with scope -> connected status, Re-sync All, Turn off
+ *   - turned off         -> Turn on
  *
- * Disconnect intentionally does NOT delete remote events — per locked
+ * Turning off (spec 019) keeps the calendar id and every event id, so turning
+ * on again continues with the same events. It intentionally does NOT delete remote events — per locked
  * decision the cascade is one-way (app -> Calendar). Users who want to wipe
  * the HourTrack calendar do so directly in Google Calendar.
  */
 export function CalendarSection() {
   const { t } = useTranslation();
-  const { isAuthed, hasCalendarScope, calendarId, isConnected } = useCalendarConnection();
+  const { isAuthed, hasCalendarScope, calendarId, isOff, isConnected } = useCalendarConnection();
 
   const [resyncOpen, setResyncOpen] = useState(false);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
 
-  const disconnectMutation = useMutation({
-    // One transaction (spec 007): clear the calendar id (no new ops against
-    // the orphaned calendar) AND reset every entry's sync fields (a later
-    // reconnect re-syncs from scratch) — or neither. Remote events are NOT
-    // deleted — that's the locked safety decision.
-    mutationFn: () => disconnectCalendar(db),
-    onSuccess: () => {
-      toast.success(t('googleCalendar.disconnected'));
-      // The cleared calendar id is a settings change: push it to Drive.
+  const switchMutation = useMutation({
+    mutationFn: (off: boolean) => updateSettings(db, { calendarOff: off }),
+    onSuccess: (_settings, off) => {
+      toast.success(t(off ? 'googleCalendar.disconnected' : 'googleCalendar.turnedOn'));
+      // A synced preference; the same flush sends the ops held while off.
       enqueueSync({ op: 'pushDataJson' }, 'CalendarSection');
     },
     onError: (err) => {
-      console.error('[CalendarSection] disconnect failed:', err);
-      toast.error(t('googleCalendar.disconnectFailed'));
+      console.error('[CalendarSection] switching the calendar failed:', err);
+      toast.error(t('googleCalendar.switchFailed'));
     },
   });
 
-  // Status copy — three branches.
   let statusCopy: string;
   if (!isAuthed) {
     statusCopy = t('googleCalendar.signInRequired');
   } else if (!hasCalendarScope) {
     statusCopy = t('googleCalendar.reconsentRequired');
+  } else if (isOff) {
+    statusCopy = t('googleCalendar.off');
   } else if (!calendarId) {
     statusCopy = t('googleCalendar.notConnected');
   } else {
@@ -92,7 +92,7 @@ export function CalendarSection() {
           type="button"
           variant="outline"
           size="sm"
-          disabled={!isAuthed || !hasCalendarScope}
+          disabled={!isAuthed || !hasCalendarScope || isOff}
           onClick={() => setResyncOpen(true)}
           data-testid="settings-calendar-resync"
         >
@@ -102,15 +102,21 @@ export function CalendarSection() {
           type="button"
           variant="outline"
           size="sm"
-          disabled={!isConnected || disconnectMutation.isPending}
-          onClick={() => setDisconnectOpen(true)}
-          data-testid="settings-calendar-disconnect"
+          disabled={!isAuthed || !hasCalendarScope || switchMutation.isPending}
+          onClick={() => (isOff ? switchMutation.mutate(false) : setDisconnectOpen(true))}
+          data-testid="settings-calendar-switch"
         >
-          {t('googleCalendar.disconnect')}
+          {t(isOff ? 'googleCalendar.turnOn' : 'googleCalendar.disconnect')}
         </Button>
       </div>
 
-      <ResyncModal open={resyncOpen} onOpenChange={setResyncOpen} mode="only-errored" />
+      <ResyncModal
+        open={resyncOpen}
+        onOpenChange={setResyncOpen}
+        mode="only-errored"
+        exclusive={(task) => getSyncManager().runExclusive(task)}
+        onFinished={() => enqueueSync({ op: 'pushDataJson' }, 'CalendarSection')}
+      />
 
       <ConfirmDialog
         open={disconnectOpen}
@@ -119,7 +125,7 @@ export function CalendarSection() {
         body={t('googleCalendar.disconnectConfirm')}
         confirmLabel={t('googleCalendar.disconnectConfirmCta')}
         cancelLabel={t('common.cancel')}
-        onConfirm={() => disconnectMutation.mutate()}
+        onConfirm={() => switchMutation.mutate(true)}
       />
     </SettingsSection>
   );

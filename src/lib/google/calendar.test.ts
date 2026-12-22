@@ -221,23 +221,23 @@ describe('calendar client', () => {
   describe('deleteEvent', () => {
     it('resolves on 204', async () => {
       const fetchImpl = (async () => new Response('', { status: 204 })) as typeof fetch;
-      await expect(
-        deleteEvent('cal-1', 'evt-1', { accessToken: 'tk', fetchImpl }),
-      ).resolves.toBeUndefined();
+      await expect(deleteEvent('cal-1', 'evt-1', { accessToken: 'tk', fetchImpl })).resolves.toBe(
+        true,
+      );
     });
 
     it('resolves idempotently on 404 (already gone)', async () => {
       const fetchImpl = (async () => plainResponse(404, 'gone')) as typeof fetch;
-      await expect(
-        deleteEvent('cal-1', 'evt-1', { accessToken: 'tk', fetchImpl }),
-      ).resolves.toBeUndefined();
+      await expect(deleteEvent('cal-1', 'evt-1', { accessToken: 'tk', fetchImpl })).resolves.toBe(
+        false,
+      );
     });
 
     it('resolves idempotently on 410 Gone', async () => {
       const fetchImpl = (async () => plainResponse(410, '')) as typeof fetch;
-      await expect(
-        deleteEvent('cal-1', 'evt-1', { accessToken: 'tk', fetchImpl }),
-      ).resolves.toBeUndefined();
+      await expect(deleteEvent('cal-1', 'evt-1', { accessToken: 'tk', fetchImpl })).resolves.toBe(
+        false,
+      );
     });
 
     it('throws CalendarAuthError on 401', async () => {

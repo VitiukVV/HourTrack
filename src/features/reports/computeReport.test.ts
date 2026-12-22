@@ -607,3 +607,31 @@ describe('computeReport — spec 011 month adjustments', () => {
     expect(r.totals.earnings).toBeCloseTo(250);
   });
 });
+
+describe('computeReport — a rate that changed (spec 021)', () => {
+  it('uses the rate of each day and counts only retainer entries as monthly', () => {
+    const card = makeCard({
+      rateType: 'monthly',
+      hourlyRate: null,
+      monthlyTotal: 300,
+      previousRates: [
+        {
+          rateType: 'hourly',
+          hourlyRate: 10,
+          fixedTotal: null,
+          monthlyTotal: null,
+          before: '2026-05-01',
+        },
+      ],
+    });
+    const entries = [
+      makeEntry({ id: 'old', date: '2026-04-30' }),
+      makeEntry({ id: 'new-1', date: '2026-05-02' }),
+      makeEntry({ id: 'new-2', date: '2026-05-03' }),
+    ];
+    const report = computeReport(entries, [card], ['card-1'], '2026-04-01', '2026-05-31');
+    expect(report.byEntry.map((row) => row.earnings)).toEqual([10, 150, 150]);
+    expect(report.totals.earnings).toBe(310);
+    expect(report.monthlyContribution).toBe(300);
+  });
+});

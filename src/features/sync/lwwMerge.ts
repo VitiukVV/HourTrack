@@ -10,6 +10,7 @@ import type {
   Tombstone,
 } from '@/shared/types';
 
+import { newestCalendar, withNewestLink } from '@/lib/sync/calendarLink';
 import { TOMBSTONE_TTL_DAYS } from '@/lib/sync/retention';
 
 /**
@@ -112,6 +113,8 @@ function mergeSettings(local: Settings, remote: Settings): Settings {
     defaultView: winningPrefs.defaultView,
     autoBackupEnabled: winningPrefs.autoBackupEnabled,
     autoBackupIntervalDays: winningPrefs.autoBackupIntervalDays,
+    // Absent = a build that does not know the switch, which has no say in it.
+    calendarOff: winningPrefs.calendarOff ?? (remoteIsNewer ? local : remote).calendarOff,
     // Carry the newer preference stamp forward so the merged snapshot keeps
     // winning against still-older siblings. `laterIso` handles the missing
     // (undefined) case on either side.
@@ -129,9 +132,8 @@ function mergeSettings(local: Settings, remote: Settings): Settings {
     // so they don't bump `settingsUpdatedAt`. If it rode `winningPrefs`, a
     // theme toggle on device B (newer stamp, calendarId=null) would null
     // device A's cached id, triggering a redundant `ensureCalendar` and risking
-    // a SECOND "HourTrack" calendar. Keep ours; a device that has none
-    // re-resolves the same id by name in `ensureCalendar` (idempotent lookup).
-    hourtrackCalendarId: local.hourtrackCalendarId,
+    // a SECOND "HourTrack" calendar. A null never wins; a newer id does (spec 019).
+    ...newestCalendar(local, remote),
     // Onboarding dismissal is monotonic — once `true` on either device it
     // stays `true` everywhere. OR-merge avoids the "remote snapshot pre-
     // dates dismissal" edge case where a `winningPrefs` lookup would
@@ -182,7 +184,7 @@ function mergeRows<T extends { id: string; updatedAt: string }>(
         (acc, field) => ({ ...acc, [field]: existing[field] }),
         row,
       );
-      out.set(row.id, winner);
+      out.set(row.id, withNewestLink(winner, existing));
       conflicts.push({
         entityType,
         entityId: row.id,
@@ -190,10 +192,11 @@ function mergeRows<T extends { id: string; updatedAt: string }>(
         localUpdatedAt: existing.updatedAt,
         remoteUpdatedAt: row.updatedAt,
       });
-    } else if (row.updatedAt < existing.updatedAt) {
-      // Local wins — no change to `out`, no conflict record (silent).
+    } else {
+      // Local wins (older remote, or a tie) — no conflict record. Its calendar
+      // link may still be the older one (spec 019).
+      out.set(row.id, withNewestLink(existing, row));
     }
-    // else tie: keep local.
   }
 
   // Apply tombstones: drop any row that has a tombstone with deletedAt
@@ -337,7 +340,8 @@ export function lwwMerge(
     settings.theme !== local.settings.theme ||
     settings.defaultView !== local.settings.defaultView ||
     settings.autoBackupEnabled !== local.settings.autoBackupEnabled ||
-    settings.autoBackupIntervalDays !== local.settings.autoBackupIntervalDays
+    settings.autoBackupIntervalDays !== local.settings.autoBackupIntervalDays ||
+    (settings.calendarOff ?? false) !== (local.settings.calendarOff ?? false)
   ) {
     conflicts.push({
       entityType: 'settings',

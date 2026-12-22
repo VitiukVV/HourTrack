@@ -1,7 +1,7 @@
 import { addMinutes, format, parseISO, set } from 'date-fns';
 
 import type { Card, Entry } from '@/shared/types';
-import { earningsForEntry, formatDuration } from '@/shared/utils';
+import { earningsForEntry, formatDuration, rateOn } from '@/shared/utils';
 
 import { resolveCalendarColorId } from '@/lib/ui/colors';
 
@@ -86,16 +86,28 @@ function formatEndWallClock(dateLocal: string, startMinutes: number, durationMin
 
 function rateLine(entry: Entry, card: Card): string {
   if (entry.useCustomPayment) return 'Custom payment';
-  if (card.rateType === 'hourly') {
-    return `${card.hourlyRate ?? 0} EUR/h`;
+  const rate = rateOn(card, entry.date);
+  if (rate.rateType === 'hourly') {
+    return `${rate.hourlyRate ?? 0} EUR/h`;
   }
   // S21: explicit monthly branch BEFORE the fixed fallback. Without it the
   // else-clause silently mislabels monthly cards as "Fixed total: 0 EUR
   // (proportional split)" on the Google Calendar event description.
-  if (card.rateType === 'monthly') {
-    return `Monthly total: ${card.monthlyTotal ?? 0} EUR`;
+  if (rate.rateType === 'monthly') {
+    return `Monthly total: ${rate.monthlyTotal ?? 0} EUR`;
   }
-  return `Fixed total: ${card.fixedTotal ?? 0} EUR (proportional split)`;
+  return `Fixed total: ${rate.fixedTotal ?? 0} EUR (proportional split)`;
+}
+
+/** Stored as `syncError`; the UI maps it to `googleCalendar.syncErrorEntryInvalid`. */
+export const ENTRY_NOT_SYNCABLE = 'ENTRY_NOT_SYNCABLE';
+
+/** The entry's own time values cannot form an event: only an edit helps, a retry never does. */
+export class UnsyncableEntryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnsyncableEntryError';
+  }
 }
 
 export function buildEvent(entry: Entry, card: Card, allCardEntries: Entry[]): CalendarEventInput {
@@ -111,17 +123,17 @@ export function buildEvent(entry: Entry, card: Card, allCardEntries: Entry[]): C
     entry.startMinutes < 0 ||
     entry.startMinutes > 1439
   ) {
-    throw new Error(
+    throw new UnsyncableEntryError(
       `buildEvent: invalid startMinutes (${String(entry.startMinutes)}) on entry ${entry.id}`,
     );
   }
   if (!Number.isInteger(entry.durationMin) || entry.durationMin < 1) {
-    throw new Error(
+    throw new UnsyncableEntryError(
       `buildEvent: invalid durationMin (${String(entry.durationMin)}) on entry ${entry.id}`,
     );
   }
   if (entry.startMinutes + entry.durationMin > 1440) {
-    throw new Error(
+    throw new UnsyncableEntryError(
       `buildEvent: startMinutes (${entry.startMinutes}) + durationMin (${entry.durationMin}) exceeds 1440 on entry ${entry.id}`,
     );
   }

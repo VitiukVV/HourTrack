@@ -7,7 +7,9 @@ export interface CalendarConnection {
   isAuthed: boolean;
   hasCalendarScope: boolean;
   calendarId: string | null;
-  /** Signed in, Calendar scope granted and the HourTrack calendar exists. */
+  /** The user turned the calendar off (spec 019). */
+  isOff: boolean;
+  /** Signed in, Calendar scope granted, not turned off and the HourTrack calendar exists. */
   isConnected: boolean;
 }
 
@@ -19,10 +21,12 @@ export function useCalendarConnection(): CalendarConnection {
   const hasCalendarScope = (tokens?.scope ?? '').split(' ').includes(SCOPE_CALENDAR_APP_CREATED);
   const calendarId = settingsQuery.data?.hourtrackCalendarId ?? null;
   const isAuthed = status === 'authed';
+  const isOff = settingsQuery.data?.calendarOff ?? false;
   return {
     isAuthed,
     hasCalendarScope,
     calendarId,
-    isConnected: isAuthed && hasCalendarScope && calendarId != null,
+    isOff,
+    isConnected: isAuthed && hasCalendarScope && !isOff && calendarId != null,
   };
 }

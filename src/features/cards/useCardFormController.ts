@@ -1,7 +1,16 @@
 import { useId, useMemo } from 'react';
 import { useForm, type FieldErrors, type Resolver, type SubmitHandler } from 'react-hook-form';
 
+import { isIsoDateString } from '@/lib/utils/date';
+import type { CardRate, PastRate } from '@/shared/types';
+import { changeRate, formatLocalDate, rateStart, sameRate } from '@/shared/utils';
+
 import { CardInputSchema, type CardInputParsed } from './cardSchema';
+
+/** Spec 021 — a changed rate's first day; `null` = it applies to every entry. */
+export interface RateChange {
+  from: string | null;
+}
 
 /**
  * Spec 008 — the state and behaviour behind `CardForm`: the form and its
@@ -24,6 +33,7 @@ export interface CardFormDefaultValues {
   /** S21: monthly retainer (EUR/month). Optional on the props shape so
    *  legacy callers that don't touch monthly cards still type-check. */
   monthlyTotal?: number | null;
+  previousRates?: PastRate[] | undefined;
   defaultNote: string | null;
 }
 
@@ -53,6 +63,9 @@ export interface FormShape {
   hourlyRate: number | null;
   fixedTotal: number | null;
   monthlyTotal: number | null;
+  /** Spec 021 — used only when an edit changes the rate. */
+  rateFrom: string;
+  rateForAll: boolean;
   defaultNote: string;
 }
 
@@ -99,19 +112,50 @@ function defaultsToForm(mode: 'create' | 'edit', d?: CardFormDefaultValues): For
     // as the other rate fields — null until the user picks Monthly and
     // types a value. In edit mode the existing card's value pre-fills.
     monthlyTotal: d?.monthlyTotal ?? null,
+    rateFrom: formatLocalDate(new Date()),
+    rateForAll: false,
     defaultNote: d?.defaultNote ?? '',
   };
+}
+
+/** The rate the form holds: only the active type's amount counts. */
+function formRateOf(values: Omit<CardRate, 'monthlyTotal'> & { monthlyTotal?: number | null }) {
+  const { rateType } = values;
+  return {
+    rateType,
+    hourlyRate: rateType === 'hourly' ? values.hourlyRate : null,
+    fixedTotal: rateType === 'fixed' ? values.fixedTotal : null,
+    monthlyTotal: rateType === 'monthly' ? (values.monthlyTotal ?? null) : null,
+  };
+}
+
+function previewRateChange(
+  saved: CardRate & { previousRates?: PastRate[] | undefined },
+  next: CardRate,
+  from: string | null,
+) {
+  if (from !== null && !isIsoDateString(from)) return { result: saved, movedTo: null };
+  const start = from && rateStart(saved, next, from);
+  return { result: changeRate(saved, next, from), movedTo: start === from ? null : start };
 }
 
 interface CardFormControllerArgs {
   mode: 'create' | 'edit';
   defaultValues?: CardFormDefaultValues;
-  onSave: (payload: CardInputParsed) => void;
+  onSave: (payload: CardInputParsed, rateChange?: RateChange) => void;
 }
 
 export function useCardFormController({ mode, defaultValues, onSave }: CardFormControllerArgs) {
   const reactId = useId();
   const fieldId = (suffix: string) => `cardform-${reactId}-${suffix}`;
+
+  const savedRate = useMemo(
+    () =>
+      mode === 'edit' && defaultValues
+        ? { ...formRateOf(defaultValues), previousRates: defaultValues.previousRates }
+        : null,
+    [mode, defaultValues],
+  );
 
   /**
    * Custom resolver: collapses `hours/minutes` into `defaultDurationMin`,
@@ -129,29 +173,26 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
     () => async (values) => {
       const hours = Number.isFinite(values.hours) ? values.hours : 0;
       const minutes = Number.isFinite(values.minutes) ? values.minutes : 0;
+      const rate = formRateOf(values);
       const candidate = {
         name: values.name,
         color: values.color,
         defaultDurationMin: hours * 60 + minutes,
         defaultStartMinutes: values.defaultStartMinutes,
-        rateType: values.rateType,
-        // S21: rateType discriminates which numeric field carries the
-        // value. The two inactive rate fields are pinned to null so the
-        // discriminated union's invariants hold (zod rejects a non-null
-        // sibling when rateType doesn't match).
-        hourlyRate: values.rateType === 'hourly' ? values.hourlyRate : null,
-        fixedTotal: values.rateType === 'fixed' ? values.fixedTotal : null,
-        monthlyTotal: values.rateType === 'monthly' ? values.monthlyTotal : null,
+        ...rate,
         defaultNote: values.defaultNote === '' ? null : values.defaultNote,
       };
 
       const result = CardInputSchema.safeParse(candidate);
-      if (result.success) {
+      const needsDate = savedRate !== null && !values.rateForAll && !sameRate(rate, savedRate);
+      const badDate = needsDate && !isIsoDateString(values.rateFrom);
+      if (result.success && !badDate) {
         return { values: result.data, errors: {} };
       }
 
       const errors: FieldErrors<FormShape> = {};
-      for (const issue of result.error.issues) {
+      if (badDate) errors.rateFrom = { type: 'date', message: 'cards.validation.rateFromInvalid' };
+      for (const issue of result.error?.issues ?? []) {
         const path = String(issue.path[0] ?? '');
         // Map server-side `defaultDurationMin` errors onto the visible `hours` field.
         const target = (path === 'defaultDurationMin' ? 'hours' : path) as keyof FormShape;
@@ -164,7 +205,7 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
       }
       return { values: {} as never, errors };
     },
-    [],
+    [savedRate],
   );
 
   const {
@@ -173,6 +214,7 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
     handleSubmit,
     watch,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<FormShape, unknown, CardInputParsed>({
     defaultValues: defaultsToForm(mode, defaultValues),
@@ -181,6 +223,21 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
   });
 
   const rateType = watch('rateType');
+  const rateFromDate = watch('rateFrom');
+  const rateForAll = watch('rateForAll');
+  const formRate = formRateOf({
+    rateType,
+    hourlyRate: watch('hourlyRate'),
+    fixedTotal: watch('fixedTotal'),
+    monthlyTotal: watch('monthlyTotal'),
+  });
+  // Spec 021: present while an edit changes the saved rate. `result` previews
+  // the card's rates after saving.
+  const rateEdit =
+    savedRate && !sameRate(formRate, savedRate)
+      ? previewRateChange(savedRate, formRate, rateForAll ? null : rateFromDate)
+      : null;
+
   const watchedStart = watch('defaultStartMinutes');
   const watchedHours = watch('hours');
   const watchedMinutes = watch('minutes');
@@ -200,7 +257,9 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
   };
 
   const onValid: SubmitHandler<CardInputParsed> = (parsed) => {
-    onSave(parsed);
+    // `parsed` is the validated shape; the date fields live only in the form.
+    if (rateEdit) onSave(parsed, { from: rateForAll ? null : getValues('rateFrom') });
+    else onSave(parsed);
   };
 
   return {
@@ -211,6 +270,10 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
     setValue,
     errors,
     rateType,
+    rateFromDate,
+    rateForAll,
+    rateEdit,
+    savedRate,
     derivedEndMinutes,
     handleEndChange,
     onValid,

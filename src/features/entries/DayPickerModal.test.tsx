@@ -87,6 +87,7 @@ describe('DayPickerModal — create and add (spec 009)', () => {
       const user = userEvent.setup();
       await user.click(await screen.findByRole('button', { name: /new card/i }));
       await user.type(screen.getByLabelText(/Name/i), 'Raquel');
+      await user.type(screen.getByLabelText(/^Hours$/i), '2');
       const rate = screen.getByLabelText(/Hourly rate/i);
       await user.clear(rate);
       await user.type(rate, '25');

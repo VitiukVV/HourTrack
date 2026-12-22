@@ -106,9 +106,13 @@ describe('ensureCalendar', () => {
     expect(settings?.hourtrackCalendarId).toBe('cal-created');
   });
 
-  it('skips cache + list when forceRecreate is true', async () => {
+  it('forceRecreate ignores the cached calendar and creates one when no other exists', async () => {
     await updateSettings(db, { hourtrackCalendarId: 'cal-stale' });
-    const { fetchImpl, calls } = makeFetch([
+    const { fetchImpl } = makeFetch([
+      {
+        match: (url) => url.includes('calendarList'),
+        response: () => jsonResponse(200, { items: [{ id: 'cal-stale', summary: 'HourTrack' }] }),
+      },
       {
         match: (url, init) => url.endsWith('/calendars') && init?.method === 'POST',
         response: () => jsonResponse(200, { id: 'cal-fresh', summary: 'HourTrack' }),
@@ -121,29 +125,21 @@ describe('ensureCalendar', () => {
       forceRecreate: true,
     });
     expect(result).toEqual({ calendarId: 'cal-fresh', created: true });
-    expect(calls.every((c) => !c.includes('calendarList'))).toBe(true);
 
     const settings = await getSettings(db);
     expect(settings?.hourtrackCalendarId).toBe('cal-fresh');
   });
 
-  it('falls back to create when listCalendars errors', async () => {
-    const { fetchImpl } = makeFetch([
+  // Spec 019: creating one without knowing what exists would leave two.
+  it('throws and creates nothing when listCalendars errors', async () => {
+    const { fetchImpl, calls } = makeFetch([
       {
         match: (url) => url.includes('calendarList'),
         response: () => new Response('boom', { status: 500 }),
       },
-      {
-        match: (url, init) => url.endsWith('/calendars') && init?.method === 'POST',
-        response: () => jsonResponse(200, { id: 'cal-after-error', summary: 'HourTrack' }),
-      },
     ]);
-    const result = await ensureCalendar({
-      accessToken: 'tk',
-      database: db,
-      fetchImpl,
-    });
-    expect(result.calendarId).toBe('cal-after-error');
-    expect(result.created).toBe(true);
+    await expect(ensureCalendar({ accessToken: 'tk', database: db, fetchImpl })).rejects.toThrow();
+    expect(calls).toHaveLength(1);
+    expect((await getSettings(db))?.hourtrackCalendarId).toBeNull();
   });
 });

@@ -16,18 +16,21 @@ import { noAutofill } from '@/lib/utils/noAutofill';
 
 import type { CardInputParsed } from './cardSchema';
 import { ColorPicker } from './ColorPicker';
+import { RateChangeFields, RateHistory } from './RateChangeFields';
 import {
   useCardFormController,
   type CardFormDefaultValues,
   type FormShape,
+  type RateChange,
 } from './useCardFormController';
 
-export type { CardFormDefaultValues };
+export type { CardFormDefaultValues, RateChange };
 
 export interface CardFormProps {
   mode: 'create' | 'edit';
   defaultValues?: CardFormDefaultValues;
-  onSave: (payload: CardInputParsed) => void;
+  /** `rateChange` is set when an edit changes the card's rate (spec 021). */
+  onSave: (payload: CardInputParsed, rateChange?: RateChange) => void;
   onCancel: () => void;
   /** Disable submit while the parent mutation is in flight. */
   isSubmitting?: boolean;
@@ -68,6 +71,10 @@ export function CardForm({
     setValue,
     errors,
     rateType,
+    rateFromDate,
+    rateForAll,
+    rateEdit,
+    savedRate,
     derivedEndMinutes,
     handleEndChange,
     onValid,
@@ -376,6 +383,19 @@ export function CardForm({
           )}
         </div>
       )}
+
+      {rateEdit && (
+        <RateChangeFields
+          idPrefix={fieldId('rate')}
+          from={rateFromDate}
+          onFromChange={(from) => setValue('rateFrom', from)}
+          forAll={rateForAll}
+          onForAllChange={(forAll) => setValue('rateForAll', forAll)}
+          movedTo={rateEdit.movedTo}
+          {...(errors.rateFrom?.message && { error: tMsg(errors.rateFrom.message) })}
+        />
+      )}
+      {savedRate && <RateHistory card={rateEdit?.result ?? savedRate} />}
 
       {/* Default note */}
       <div className="space-y-1.5">

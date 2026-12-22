@@ -209,7 +209,7 @@ describe('performRefresh', () => {
     await clearTokens();
   });
 
-  it('keeps the session when the account check itself fails', async () => {
+  it('keeps the session but not the unverified token when the account check fails', async () => {
     const { silentReauth, getUserInfo } = await import('./gisClient');
     vi.mocked(silentReauth).mockResolvedValue({
       access_token: 'AT-SILENT-3',
@@ -224,8 +224,8 @@ describe('performRefresh', () => {
       scope: FULL_SCOPE,
       email: 'me@example.com',
     });
-    expect(await performRefresh()).toBe('refreshed');
-    expect((await getTokens())?.accessToken).toBe('AT-SILENT-3');
+    expect(await performRefresh()).toBe('transient');
+    expect(await getTokens()).toMatchObject({ accessToken: 'AT-OLD', signInLost: false });
     await clearTokens();
   });
 

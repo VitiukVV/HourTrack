@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-rou
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { AutoBackupScheduler } from '@/features/backup/AutoBackupScheduler';
 import { SyncOrchestrator } from '@/app/providers/SyncOrchestrator';
+import { getSyncManager } from '@/features/sync/SyncManager';
 import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
 
 import { ROUTES, type RouteConfig } from './routes';
@@ -32,6 +33,9 @@ function toRouteObject(cfg: RouteConfig): RouteObject {
 
 const router = createBrowserRouter(ROUTES.map(toRouteObject));
 
+const exclusiveOfSync = <T,>(task: () => Promise<T>): Promise<T> =>
+  getSyncManager().runExclusive(task);
+
 /**
  * Composition order matters:
  *   1. (`<QueryClientProvider>` is supplied by `App.tsx` one level up so
@@ -47,7 +51,7 @@ const router = createBrowserRouter(ROUTES.map(toRouteObject));
  */
 export function AppRouter() {
   return (
-    <AuthProvider>
+    <AuthProvider exclusive={exclusiveOfSync}>
       <SyncOrchestrator />
       <AutoBackupScheduler />
       <OnboardingProvider>

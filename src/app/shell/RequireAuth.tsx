@@ -13,7 +13,9 @@ import { useAuth } from '@/features/auth/authContext';
  *                      pre-emptively before the Dexie read completes.
  *   - `anonymous`   -- redirect to `/login`, preserving the attempted path
  *                      via state so post-login redirect can return there.
- *   - `authed`      -- render the protected children via `<Outlet />`.
+ *   - `authed`      -- render the protected children via `<Outlet />`. Includes
+ *                      a sign-in Google ended (`tokens.signInLost`): local data
+ *                      stays reachable, the shell shows a banner (spec 022).
  */
 export function RequireAuth() {
   const { status } = useAuth();

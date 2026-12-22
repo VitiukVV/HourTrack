@@ -51,7 +51,7 @@ import { calculatedMonthTotal } from '@/shared/utils';
  * `0.0033`-style sub-cent dust that summed across a month of fractional-rate
  * cards. This never mutates stored data; it only shapes the displayed numbers.
  */
-function roundCents(value: number): number {
+export function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
@@ -69,6 +69,8 @@ export interface MonthLedgerRow {
   sessions: number;
   /** Total minutes worked for this card in the month. */
   totalMinutes: number;
+  /** The month's entries, in the order supplied. */
+  entries: Entry[];
   /** This card's payments for `period`, in the order supplied. */
   payments: Payment[];
 }
@@ -145,6 +147,7 @@ export function computeMonthLedger(
       received,
       sessions: monthEntries.length,
       totalMinutes,
+      entries: monthEntries,
       payments: cardPayments,
     });
   }
@@ -162,21 +165,25 @@ export function computeMonthLedger(
 export interface LedgerTotals {
   expected: number;
   received: number;
-  /** `max(expected - received, 0)` — money still owed. */
+  /** Σ per card of `max(expected - received, 0)` — one overpaid card never offsets another. */
   outstanding: number;
 }
 
 export function ledgerTotals(rows: MonthLedgerRow[]): LedgerTotals {
   let expected = 0;
   let received = 0;
+  let outstanding = 0;
   for (const row of rows) {
     expected += row.expected;
     received += row.received;
+    outstanding += Math.max(row.expected - row.received, 0);
   }
   // S31: round the accumulated sums to cents so a month of already-rounded
   // rows can't reintroduce float-addition dust (0.1 + 0.2 !== 0.3), and
   // `outstanding` reads exactly 0 when every card was paid its displayed amount.
-  expected = roundCents(expected);
-  received = roundCents(received);
-  return { expected, received, outstanding: roundCents(Math.max(expected - received, 0)) };
+  return {
+    expected: roundCents(expected),
+    received: roundCents(received),
+    outstanding: roundCents(outstanding),
+  };
 }

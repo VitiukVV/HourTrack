@@ -2,7 +2,8 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import type { Card } from '@/shared/types';
+import type { Card, CardRate } from '@/shared/types';
+import { changeRate, sameRateHistory } from '@/shared/utils';
 
 import i18n from '@/lib/i18n/i18n';
 import {
@@ -49,13 +50,11 @@ function enqueueCardPush(
 
 /**
  * Enqueue a bulk PATCH of every synced Calendar event belonging to the
- * card. Triggered when the card's `name` or `color` changes — both affect
- * the event title and/or colorId, so all linked events must follow.
+ * card. Triggered when the card's `name`, `color` or rate changes — the event
+ * shows all three (the title carries the amount).
  *
- * Other field changes (rate, defaultNote, defaultDurationMin) do NOT
- * change event titles/colors directly — they only affect FUTURE entries'
- * earnings rendering, so we skip the bulk PATCH in those cases to avoid
- * unnecessary Calendar API calls.
+ * Other field changes (defaultNote, defaultDurationMin) only shape FUTURE
+ * entries, so we skip the bulk PATCH to avoid unnecessary Calendar API calls.
  */
 function enqueueBulkUpdateCardEvents(cardId: string): void {
   enqueueSync(
@@ -69,30 +68,19 @@ function enqueueBulkUpdateCardEvents(cardId: string): void {
 }
 
 /**
- * Returns true when the patch produces a real change to a field that affects
- * the rendered Calendar event (title or colorId). Today: `name` and `color`.
- * If new event-relevant fields are added in the future (e.g. a per-card
- * emoji), extend this guard.
+ * Whether the update changed something the card's Calendar events show: `name`,
+ * `color` or a rate. Extend it when an event starts showing more.
  *
- * S16b: explicitly does NOT include `defaultStartMinutes`. The default is a
- * template for the NEXT new entry, not a retroactive law — existing entries
- * keep their own `startMinutes`, so a change to the card-level default must
- * not cascade into a bulk-PATCH of every linked Calendar event.
- *
- * The diff check against `existing` matters when callers pass a patch shape
- * that contains `name`/`color` set to the SAME value as the current row (a
- * common pattern when the editor sends the whole form back). Without the
- * diff, a `defaultStartMinutes`-only edit submitted alongside an unchanged
- * `name` field would spuriously trigger a bulk Calendar PATCH — wasting API
- * budget and racing event-content updates the user never asked for.
+ * Compares rows, not the patch: the editor sends the whole form back, and an
+ * unchanged value must not trigger a bulk PATCH. S16b: `defaultStartMinutes` is
+ * a template for the NEXT entry, so it does not count.
  */
-function patchAffectsCalendarEvents(
-  patch: { name?: string; color?: string },
-  existing: Card,
-): boolean {
-  if ('name' in patch && patch.name !== existing.name) return true;
-  if ('color' in patch && patch.color !== existing.color) return true;
-  return false;
+function changeAffectsCalendarEvents(updated: Card, previous: Card): boolean {
+  return (
+    updated.name !== previous.name ||
+    updated.color !== previous.color ||
+    !sameRateHistory(updated, previous)
+  );
 }
 
 /**
@@ -229,12 +217,18 @@ export function useCreateCardMutation(): UseMutationResult<Card, Error, CardCrea
 interface UpdateCardArgs {
   id: string;
   patch: Partial<Omit<Card, 'id' | 'createdAt' | 'updatedAt'>>;
+  /**
+   * Spec 021 — a new rate from the day `from` (`null` = for all entries). Added
+   * to the history stored at that moment: another device may have changed it
+   * while the form was open.
+   */
+  newRate?: CardRate & { from: string | null };
 }
 
 interface UpdateCardMutationContext {
   /** Pre-update snapshot of the card row; used by `onSuccess` to diff the
    *  patch against the pre-state so we only fire cascading side-effects when
-   *  values actually changed (see `patchAffectsCalendarEvents`). */
+   *  values actually changed (see `changeAffectsCalendarEvents`). */
   previous: Card | undefined;
 }
 
@@ -248,23 +242,27 @@ export function useUpdateCardMutation(): UseMutationResult<
     // S16b: read the card BEFORE the mutation runs so `onSuccess` can diff
     // the patch against the pre-state. This is what powers the
     // "defaultStartMinutes-only edit doesn't cascade to a bulk Calendar
-    // PATCH" rule — see `patchAffectsCalendarEvents`.
+    // PATCH" rule — see `changeAffectsCalendarEvents`.
     onMutate: async ({ id }: UpdateCardArgs) => {
       const previous = await getCardById(db, id);
       return { previous };
     },
-    mutationFn: ({ id, patch }: UpdateCardArgs) => updateCard(db, id, patch),
-    onSuccess: (updated, vars, context) => {
+    mutationFn: ({ id, patch, newRate }: UpdateCardArgs) =>
+      updateCard(db, id, (stored) => ({
+        ...patch,
+        ...(newRate && changeRate(stored, newRate, newRate.from)),
+      })),
+    onSuccess: (updated, _vars, context) => {
       enqueueCardPush('update', updated.id);
       // S12/S16b: only bulk-PATCH every synced event for this card when the
       // patch produced a real change to a field that affects how events
-      // render (title from `name`, colorId from `color`). A patch that only
+      // render (`name`, `color`, the rate). A patch that only
       // changes `defaultStartMinutes` — or any other non-event-rendering
       // field — does NOT cascade. The diff against `context.previous`
       // protects against spurious cascades when the caller submits the
       // whole form (including unchanged name/color).
       const previous = context?.previous;
-      if (previous && patchAffectsCalendarEvents(vars.patch, previous)) {
+      if (previous && changeAffectsCalendarEvents(updated, previous)) {
         enqueueBulkUpdateCardEvents(updated.id);
       }
     },
@@ -307,18 +305,11 @@ export function useRestoreCardMutation(): UseMutationResult<Card, Error, string>
       enqueueCardPush('update', updated.id);
       // S12 restore-from-archive: the archive cascade deleted all remote
       // events and cleared `googleEventId` for every entry on the card.
-      // Restoring does NOT automatically recreate events — the bulk
-      // handler skips entries with `googleEventId = null`, so the
-      // enqueue below is a no-op in the post-archive state. Events
-      // come back the next time the user edits each entry (the
-      // resulting `updateCalendarEvent` op falls back to a create when
-      // `googleEventId` is null).
-      //
-      // This is intentional v1 behaviour: a "recreate-all-events-on-
-      // restore" path would multiply Calendar API calls on every
-      // accidental archive+restore. S13 followup: add an explicit
-      // "Re-sync this card's events" affordance in the archive UI for
-      // users who want events back immediately.
+      // Restoring does NOT automatically recreate events: that would
+      // multiply Calendar API calls on every accidental archive+restore.
+      // The bulk handler skips entries with `googleEventId = null`, so the
+      // enqueue below is a no-op in the post-archive state. The card editor
+      // offers to bring them back (`ReturnEventsButton`, spec 026).
       //
       // We still enqueue the bulk op so that any entries the user
       // manually re-edited DURING the archived state (which would have

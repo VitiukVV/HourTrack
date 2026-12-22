@@ -39,6 +39,10 @@ export interface CalendarListEntry {
  * `timeZone` causes silent ±Nh drift bugs.
  */
 export interface CalendarEventInput {
+  /** Insert only: an id chosen by the app (see `calendarEventIdFor`); 409 when taken. */
+  id?: string;
+  /** Patch only: `'confirmed'` brings back an event deleted earlier. */
+  status?: 'confirmed';
   summary: string;
   /** Time-bound event start (floating wall-clock + explicit timeZone). */
   start: { dateTime: string; timeZone: string };
@@ -99,6 +103,18 @@ export class CalendarNotFoundError extends CalendarApiError {
   }
 }
 
+/**
+ * Google refused the call because of the granted scopes, not a rate limit or a
+ * passing fault: retrying cannot help.
+ */
+export function isScopeRefusal(err: unknown): boolean {
+  return (
+    err instanceof CalendarApiError &&
+    err.status === 403 &&
+    /insufficient|SCOPE/.test(err.body ?? '')
+  );
+}
+
 interface CalendarCallOptions {
   accessToken: string;
   fetchImpl?: typeof fetch;
@@ -153,6 +169,24 @@ export async function listCalendars(opts: CalendarCallOptions): Promise<Calendar
   }
   const body = (await res.json()) as { items?: CalendarListEntry[] };
   return body.items ?? [];
+}
+
+/**
+ * Whether the calendar still exists. An event call answers 404 both for a
+ * missing event and for a missing calendar; this tells them apart.
+ */
+export async function calendarExists(
+  calendarId: string,
+  opts: CalendarCallOptions,
+): Promise<boolean> {
+  const fetchImpl = withTimeout(opts.fetchImpl);
+  const res = await fetchImpl(
+    `${CALENDAR_API_BASE}/calendars/${encodeURIComponent(calendarId)}?fields=id`,
+    { method: 'GET', headers: authHeaders(opts.accessToken) },
+  );
+  if (res.ok) return true;
+  if (res.status === 404 || res.status === 410) return false;
+  return rejectFromResponse(res);
 }
 
 /**
@@ -273,13 +307,14 @@ export async function patchEvent(
 
 /**
  * Delete an event. Idempotent on 404/410 (already gone — that's fine; the
- * caller's goal of "this event must not exist remotely" is satisfied).
+ * caller's goal of "this event must not exist remotely" is satisfied). Returns
+ * `false` in that case, `true` when this call deleted it.
  */
 export async function deleteEvent(
   calendarId: string,
   eventId: string,
   opts: CalendarCallOptions,
-): Promise<void> {
+): Promise<boolean> {
   const fetchImpl = withTimeout(opts.fetchImpl);
   const url = new URL(
     `${CALENDAR_API_BASE}/calendars/${encodeURIComponent(
@@ -291,10 +326,8 @@ export async function deleteEvent(
     headers: authHeaders(opts.accessToken),
   });
   // Calendar returns 204 No Content on success.
-  if (res.status === 204) return;
+  if (res.ok) return true;
   // Treat 404 + 410 as idempotent: event is already gone.
-  if (res.status === 404 || res.status === 410) return;
-  if (!res.ok) {
-    return rejectFromResponse(res);
-  }
+  if (res.status === 404 || res.status === 410) return false;
+  return rejectFromResponse(res);
 }

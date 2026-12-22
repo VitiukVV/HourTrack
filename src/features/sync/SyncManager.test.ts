@@ -5,14 +5,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card } from '@/shared/types';
 
 import { HourTrackDB } from '@/lib/db/schema';
-import { createCard, getAllSyncQueueRows, getSettings, initDB } from '@/lib/db/queries';
+import {
+  createCard,
+  createEntry,
+  getAllSyncQueueRows,
+  getSettings,
+  initDB,
+  updateEntry,
+} from '@/lib/db/queries';
 import { SCOPE_CALENDAR_APP_CREATED, SCOPE_DRIVE_APPDATA } from '@/lib/google/config';
 import { SUPPORTED_SNAPSHOT_VERSION_MAX } from '@/lib/sync/validateSnapshot';
 import { setTokens } from '@/lib/google/tokenStore';
 import { TOMBSTONE_TTL_DAYS } from '@/lib/sync/retention';
 import { buildSnapshot } from '@/lib/sync/snapshot';
 
+import { FakeDrive } from './fakeDrive';
 import { SyncManager } from './SyncManager';
+import { ENTRY_NOT_SYNCABLE } from '@/features/calendar-sync/buildEvent';
+
 import { SYNC_UPDATE_REQUIRED } from './syncErrorMessage';
 
 let db: HourTrackDB;
@@ -387,6 +397,76 @@ describe('SyncManager', () => {
     expect(retryDelay).not.toHaveBeenCalled();
     expect(mgr.getStatus()).toBe('error');
     expect(mgr.getLastError()).toBe(SYNC_UPDATE_REQUIRED);
+    mgr.dispose();
+  });
+
+  it('spec 018 FR-005: an entry that cannot be an event is dropped, not retried; the rest sync', async () => {
+    await db.settings.update('current', { hourtrackCalendarId: 'cal-1' });
+    const card = await createCard(db, newCard());
+    const entry = (id: string, durationMin: number) => ({
+      id,
+      cardId: card.id,
+      date: '2026-12-22',
+      startMinutes: 600,
+      durationMin,
+      useCustomPayment: false,
+      customPayment: null,
+      note: null,
+      googleEventId: null,
+      syncStatus: 'pending' as const,
+      syncError: null,
+    });
+    await createEntry(db, entry('bad', 0));
+    await createEntry(db, entry('good', 60));
+    const isInsert = (url: string, init?: RequestInit) =>
+      url.includes('/calendars/cal-1/events') && init?.method === 'POST';
+    const calendar = makeFetch([
+      { match: isInsert, response: jsonResponse(200, { id: 'ev-good' }) },
+      { match: isInsert, response: jsonResponse(200, { id: 'ev-bad' }) },
+    ]);
+    const drive = new FakeDrive();
+    const fetchImpl = ((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/calendar/v3')
+        ? calendar.fetchImpl(input, init)
+        : drive.fetchImpl(input, init)) as typeof fetch;
+    const retryDelay = vi.fn(() => 0);
+    const mgr = new SyncManager({
+      database: db,
+      debounceMs: 60_000,
+      fetchImpl,
+      getAccessToken: async () => 'tok',
+      isSignedIn: async () => true,
+      getGrantedScopes: async () => `${SCOPE_DRIVE_APPDATA} ${SCOPE_CALENDAR_APP_CREATED}`,
+      attachWindowListeners: false,
+      computeRetryDelay: retryDelay,
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await mgr.enqueue({ op: 'createCalendarEvent', entityType: 'entry', entityId: 'bad' });
+    await mgr.enqueue({ op: 'createCalendarEvent', entityType: 'entry', entityId: 'good' });
+    await mgr.flushNow();
+
+    expect(await db.syncQueue.count()).toBe(0);
+    expect(await db.entries.get('bad')).toMatchObject({
+      syncStatus: 'error',
+      syncError: ENTRY_NOT_SYNCABLE,
+    });
+    expect(await db.entries.get('good')).toMatchObject({
+      syncStatus: 'synced',
+      googleEventId: 'ev-good',
+    });
+    expect(retryDelay).not.toHaveBeenCalled();
+    expect(mgr.getStatus()).toBe('idle');
+
+    // Correcting the entry syncs it.
+    await updateEntry(db, 'bad', { durationMin: 60 });
+    await mgr.enqueue({ op: 'updateCalendarEvent', entityType: 'entry', entityId: 'bad' });
+    await mgr.flushNow();
+    expect(await db.entries.get('bad')).toMatchObject({
+      syncStatus: 'synced',
+      syncError: null,
+      googleEventId: 'ev-bad',
+    });
     mgr.dispose();
   });
 

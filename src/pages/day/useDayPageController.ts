@@ -3,9 +3,10 @@ import { format, parseISO, addDays } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 
 import type { Card, Entry } from '@/shared/types';
-import { earningsForEntry, formatLocalDate, monthlyEarningsPerEntry } from '@/shared/utils';
+import { entryShare, formatLocalDate } from '@/shared/utils';
 
 import { useAllCardsQuery } from '@/features/cards/useCards';
+import { quickAddEntry } from '@/features/entries/quickAdd';
 import { useCreateEntryMutation, useEntriesByDateQuery } from '@/features/entries/useEntries';
 import { useEntriesInRange } from '@/features/entries/useEntriesInRange';
 import { localeFor } from '@/lib/i18n/calendarLocale';
@@ -81,21 +82,8 @@ export function useDayPageController(date: string) {
   const handlePick = (card: Card) => {
     // `.mutate`, not a fire-and-forget `mutateAsync`: a failed Dexie write
     // used to leave the tap a silent no-op. The hook toasts it (spec 009).
-    createEntry.mutate({
-      id: crypto.randomUUID(),
-      cardId: card.id,
-      date,
-      // S16: copy the card's default start-of-day onto the new entry so the
-      // v2 Entry schema is satisfied. S16b mounts a per-entry override.
-      startMinutes: card.defaultStartMinutes,
-      durationMin: card.defaultDurationMin,
-      useCustomPayment: false,
-      customPayment: null,
-      note: card.defaultNote ?? null,
-      googleEventId: null,
-      syncStatus: 'pending',
-      syncError: null,
-    });
+    const entry = quickAddEntry(card, date);
+    if (entry) createEntry.mutate(entry);
   };
 
   const totalMin = entries.reduce((sum, e) => sum + e.durationMin, 0);
@@ -103,16 +91,9 @@ export function useDayPageController(date: string) {
     const card = cardsById.get(e.cardId);
     if (!card) return sum;
     const bucket = entriesByCardInScope.get(e.cardId) ?? [e];
-    // Monthly non-custom entries earn their per-entry share of the retainer
-    // (monthlyTotal / count of the card's non-custom entries that month).
-    // `earningsForEntry` returns 0 for them, which made the day total read
-    // "0.00 EUR" while each EntryEditor row above it showed its share — the
-    // two now agree. `bucket` is the month-scope range (DayPage fetches
-    // `mode: 'month'`), so the denominator covers the entry's full month.
-    if (card.rateType === 'monthly' && !e.useCustomPayment) {
-      return sum + monthlyEarningsPerEntry(e, card, bucket);
-    }
-    return sum + earningsForEntry(e, card, bucket);
+    // The same figure as the entry's own row. `bucket` is the month-scope
+    // range (DayPage fetches `mode: 'month'`), which a retainer share needs.
+    return sum + entryShare(e, card, bucket);
   }, 0);
 
   return {

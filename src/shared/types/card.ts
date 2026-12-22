@@ -24,6 +24,15 @@
  */
 export type RateType = 'hourly' | 'fixed' | 'monthly';
 
+/** One rate: its type and the amount field that type uses; the other two are null. */
+export type CardRate = Pick<Card, 'rateType' | 'hourlyRate' | 'fixedTotal' | 'monthlyTotal'>;
+
+/** Spec 021 — a rate the card used to have. */
+export interface PastRate extends CardRate {
+  /** `YYYY-MM-DD`: the first day this rate no longer applies. */
+  before: string;
+}
+
 export interface Card {
   /** uuid v4 generated client-side. */
   id: string;
@@ -77,6 +86,11 @@ export interface Card {
    * Dexie v6 / DriveSnapshot v3.
    */
   monthlyTotal: number | null;
+  /**
+   * Spec 021 — earlier rates, oldest first. The rate fields above are the latest
+   * one; use `rateOn` (@/shared/utils) to get the rate of an entry's day.
+   */
+  previousRates?: PastRate[];
   /** Optional default note copied into Entry.note on creation. */
   defaultNote: string | null;
   /** Soft-delete flag. Archived cards are excluded from default queries. */

@@ -1,11 +1,13 @@
 import type { Card, Entry } from '@/shared/types';
 
 import { endOfMonth, formatLocalDate } from './date-range';
+import { rateOn } from './rates';
 
 /**
  * Compute EUR earnings for a single entry.
  *
- * Four branches, in precedence order:
+ * Uses the card's rate on the entry's date (spec 021). Four branches, in
+ * precedence order:
  *
  *   1. CUSTOM PAYMENT WINS. If `entry.useCustomPayment` is true, return
  *      `entry.customPayment ?? 0` -- no rate math, even for fixed-rate OR
@@ -56,18 +58,19 @@ export function earningsForEntry(entry: Entry, card: Card, _allCardEntries: Entr
   //    monthly card never accidentally flows through the hourly math when
   //    monthlyTotal is set but hourlyRate happens to also be set on a
   //    malformed row.
-  if (card.rateType === 'monthly') {
+  const rate = rateOn(card, entry.date);
+  if (rate.rateType === 'monthly') {
     return 0;
   }
 
   // 3. Hourly card: hours * hourlyRate.
-  if (card.rateType === 'hourly') {
+  if (rate.rateType === 'hourly') {
     const hours = entry.durationMin / 60;
-    return hours * (card.hourlyRate ?? 0);
+    return hours * (rate.hourlyRate ?? 0);
   }
 
   // 4. Fixed-rate card: flat per-entry amount.
-  return card.fixedTotal ?? 0;
+  return rate.fixedTotal ?? 0;
 }
 
 /**
@@ -75,13 +78,14 @@ export function earningsForEntry(entry: Entry, card: Card, _allCardEntries: Entr
  * a billing period.
  *
  * Returns `0` when:
- *   - `card.rateType !== 'monthly'`
- *   - `card.monthlyTotal` is null (mis-configured monthly card)
+ *   - the card has no monthly rate in the period
+ *   - that rate's `monthlyTotal` is null (mis-configured monthly card)
  *   - `entries` contains no rows for this card overlapping the period
  *
  * Otherwise: count the number of distinct `YYYY-MM` month slots in
- * `[periodStart, periodEnd]` that contain ≥1 entry for this card, then
- * multiply by `card.monthlyTotal`.
+ * `[periodStart, periodEnd]` that contain ≥1 entry for this card, and add up
+ * the `monthlyTotal` in effect in each (spec 021: a monthly rate changes only on
+ * the 1st, so a month has one).
  *
  * LOCKED DECISION (per user 2026-05-16): no proration. A custom range
  * `15.04 → 20.05` with entries in both Apr and May returns
@@ -106,9 +110,6 @@ export function monthlyEarningsForPeriod(
   periodStart: string,
   periodEnd: string,
 ): number {
-  if (card.rateType !== 'monthly') return 0;
-  if (card.monthlyTotal == null) return 0;
-
   // Defensive: swap if caller passed end < start. `rangeForReports` already
   // does this for custom-range inputs, but we keep the guard so the helper
   // is safe to call independently (e.g. in a unit test or quick preview).
@@ -117,16 +118,19 @@ export function monthlyEarningsForPeriod(
   const startMonth = start.slice(0, 7); // 'YYYY-MM'
   const endMonth = end.slice(0, 7);
 
-  const monthsWithEntries = new Set<string>();
+  const retainerByMonth = new Map<string, number>();
   for (const entry of entries) {
     if (entry.cardId !== card.id) continue;
     if (entry.date < start || entry.date > end) continue;
     const month = entry.date.slice(0, 7);
     if (month < startMonth || month > endMonth) continue;
-    monthsWithEntries.add(month);
+    const rate = rateOn(card, entry.date);
+    if (rate.rateType === 'monthly') retainerByMonth.set(month, rate.monthlyTotal ?? 0);
   }
 
-  return monthsWithEntries.size * card.monthlyTotal;
+  let total = 0;
+  for (const retainer of retainerByMonth.values()) total += retainer;
+  return total;
 }
 
 /**
@@ -145,8 +149,7 @@ export function monthlyEarningsForPeriod(
  * calendar month of the entry, not just the period-filtered subset.
  *
  * Returns 0 when:
- *   - `card.rateType !== 'monthly'`
- *   - `card.monthlyTotal` is null
+ *   - the card's rate on the entry's date is not monthly, or has no amount
  *   - the entry uses a custom payment (callers should hit `earningsForEntry`
  *     instead — the custom-payment branch wins)
  *   - there are no non-custom entries in the entry's month for this card
@@ -156,9 +159,8 @@ export function monthlyEarningsForPeriod(
  * retainer (locked decision, see `earningsForEntry` docstring).
  */
 export function monthlyEarningsPerEntry(entry: Entry, card: Card, allCardEntries: Entry[]): number {
-  if (card.rateType !== 'monthly') return 0;
-  if (card.monthlyTotal == null) return 0;
-  if (entry.useCustomPayment) return 0;
+  const { monthlyTotal } = rateOn(card, entry.date);
+  if (!isRetainerEntry(entry, card) || monthlyTotal == null) return 0;
 
   const month = entry.date.slice(0, 7);
   const sameMonthNonCustomCount = allCardEntries.filter(
@@ -167,7 +169,22 @@ export function monthlyEarningsPerEntry(entry: Entry, card: Card, allCardEntries
 
   if (sameMonthNonCustomCount === 0) return 0;
 
-  return card.monthlyTotal / sameMonthNonCustomCount;
+  return monthlyTotal / sameMonthNonCustomCount;
+}
+
+/** Whether the entry is paid by a monthly retainer rather than on its own. */
+export function isRetainerEntry(entry: Entry, card: Card): boolean {
+  return !entry.useCustomPayment && rateOn(card, entry.date).rateType === 'monthly';
+}
+
+/**
+ * What to show as one entry's earnings: its share of the month's retainer, or
+ * its own amount. `allCardEntries` must cover the entry's whole month.
+ */
+export function entryShare(entry: Entry, card: Card, allCardEntries: Entry[]): number {
+  return isRetainerEntry(entry, card)
+    ? monthlyEarningsPerEntry(entry, card, allCardEntries)
+    : earningsForEntry(entry, card, allCardEntries);
 }
 
 /**
@@ -207,11 +224,7 @@ export function adjustedEntryShares(
   monthEntries: Entry[],
   amount: number,
 ): Map<string, number> {
-  const values = monthEntries.map((entry) =>
-    card.rateType === 'monthly' && !entry.useCustomPayment
-      ? monthlyEarningsPerEntry(entry, card, monthEntries)
-      : earningsForEntry(entry, card, monthEntries),
-  );
+  const values = monthEntries.map((entry) => entryShare(entry, card, monthEntries));
   const total = values.reduce((sum, v) => sum + v, 0);
   const shares = new Map<string, number>();
   monthEntries.forEach((entry, i) => {

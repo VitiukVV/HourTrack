@@ -69,6 +69,13 @@ export type SnapshotValidationErrorCode =
   /** Any other zod parse failure (date format, enum, shape, etc.). */
   | 'malformed';
 
+const rateShape = {
+  rateType: z.enum(['hourly', 'fixed', 'monthly']),
+  hourlyRate: z.number().nullable(),
+  fixedTotal: z.number().nullable(),
+  monthlyTotal: z.number().nullable(),
+};
+
 const cardSchema = z
   .object({
     id: z.string().min(1),
@@ -108,10 +115,11 @@ const cardSchema = z
     // only 'hourly' / 'fixed'; v3 may emit any of the three. The v2->v3
     // backfill (see `validateSnapshot`) injects `monthlyTotal: null` on every
     // card BEFORE validation runs, so the field is always present here.
-    rateType: z.enum(['hourly', 'fixed', 'monthly']),
-    hourlyRate: z.number().nullable(),
-    fixedTotal: z.number().nullable(),
-    monthlyTotal: z.number().nullable(),
+    ...rateShape,
+    /** Spec 021 — absent in files written before it. */
+    previousRates: z
+      .array(z.object({ ...rateShape, before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
+      .optional(),
     defaultNote: z.string().nullable(),
     isArchived: z.boolean(),
     archivedAt: z.string().nullable(),
@@ -136,6 +144,7 @@ const entrySchema = z
     googleEventId: z.string().nullable(),
     syncStatus: z.enum(['pending', 'synced', 'error']),
     syncError: z.string().nullable(),
+    calendarStampedAt: z.string().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -147,6 +156,8 @@ const settingsSchema = z
     theme: z.enum(['system', 'light', 'dark']),
     defaultView: z.enum(['month', 'week']),
     hourtrackCalendarId: z.string().nullable(),
+    calendarIdStampedAt: z.string().optional(),
+    calendarOff: z.boolean().optional(),
     autoBackupEnabled: z.boolean(),
     autoBackupIntervalDays: z.number().int().min(1).max(30),
     lastBackupAt: z.string().nullable(),
@@ -212,6 +223,7 @@ const reminderSchema = z
     googleEventId: z.string().nullable(),
     syncStatus: z.enum(['pending', 'synced', 'error']),
     syncError: z.string().nullable(),
+    calendarStampedAt: z.string().optional(),
     notifiedAt: z.string().nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),

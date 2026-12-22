@@ -86,9 +86,8 @@ describe('listBackupFiles', () => {
     // so `backups/pre-restore-…` names sort BEFORE date-stamped backups. This
     // is intentional: the `pre-restore` prefix groups safety snapshots at the
     // top of the picker which is the right UX (the user just made one and
-    // is most likely to roll back to it). The rotation logic respects the
-    // same order — `pre-restore` files count against the 10-file cap and get
-    // pruned from the OLDEST end first.
+    // is most likely to roll back to it). Rotation
+    // uses its own order, by timestamp (spec 018).
     const stubs: Stub[] = [
       {
         match: (url) => url.includes('drive/v3/files') && !url.includes('upload'),
@@ -169,6 +168,32 @@ describe('rotateBackups', () => {
     expect(deleted).toBe(1);
     // The OLDEST file (`id-00`) should have been the delete target.
     expect(deleteUrls).toHaveLength(1);
+  });
+
+  it('ages pre-restore copies by date instead of keeping them for ever (spec 018)', async () => {
+    const files = Array.from({ length: 10 }, (_, i) => ({
+      id: `pre-${i}`,
+      name: `backups/pre-restore-2026-05-1${i}T093000Z.json`,
+    }));
+    files.push({ id: 'regular', name: 'backups/2026-06-01T1000.json' });
+    const deleted: string[] = [];
+    const { fetchImpl } = makeFetch([
+      {
+        match: (_url, init) => (init?.method ?? 'GET') === 'GET',
+        response: () => jsonResponse(200, { files }),
+      },
+      {
+        match: (url, init) => {
+          if (init?.method !== 'DELETE') return false;
+          deleted.push(url);
+          return true;
+        },
+        response: () => new Response('', { status: 204 }),
+      },
+    ]);
+    await rotateBackups({ accessToken: 'token-abc', database: db, fetchImpl });
+    expect(deleted).toHaveLength(1);
+    expect(deleted[0]).toContain('pre-0');
   });
 
   it('respects a custom keepCount for tests', async () => {

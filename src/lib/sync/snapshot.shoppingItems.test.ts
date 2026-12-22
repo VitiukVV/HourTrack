@@ -93,7 +93,8 @@ describe('snapshot v8 — shopping items (spec 015)', () => {
     await initDB(db2);
     const result = await applySnapshot(built, db2);
     expect(result.shoppingItems).toBe(1);
-    expect(await getAllShoppingItems(db2)).toEqual([row]);
+    // Restored rows count as edited now (spec 020).
+    expect(await getAllShoppingItems(db2)).toEqual([{ ...row, updatedAt: expect.any(String) }]);
     await db2.delete();
   });
 

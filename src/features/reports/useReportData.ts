@@ -115,7 +115,12 @@ export function useReportData(): LiveRead<ReportDataResult> {
   // restarts the query, and the scope it reads depends on it.
   const cardsQuery = useAllCardsQuery(true);
   const hasMonthlyCard = useMemo(
-    () => (cardsQuery.data ?? []).some((c) => c.rateType === 'monthly' && c.monthlyTotal != null),
+    () =>
+      (cardsQuery.data ?? []).some((c) =>
+        [c, ...(c.previousRates ?? [])].some(
+          (rate) => rate.rateType === 'monthly' && rate.monthlyTotal != null,
+        ),
+      ),
     [cardsQuery.data],
   );
 

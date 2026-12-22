@@ -11,8 +11,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-import { CardForm, type CardFormDefaultValues } from './CardForm';
+import { CardForm, type CardFormDefaultValues, type RateChange } from './CardForm';
 import type { CardInputParsed } from './cardSchema';
+import { ReturnEventsButton } from './ReturnEventsButton';
 import { useCreateCardMutation, useUpdateCardMutation } from './useCards';
 
 interface CommonProps {
@@ -36,10 +37,6 @@ export type CardModalProps = CreateProps | EditProps;
 /**
  * Dialog wrapper around `CardForm` that wires submit to the appropriate
  * TanStack Query mutation (create or update) and closes the modal on success.
- *
- * `useCreateCardMutation` / `useUpdateCardMutation` invalidate `['cards']`
- * which refreshes the active-list and archived-list queries. The modal does
- * not need its own cache busting.
  */
 export function CardModal(props: CardModalProps) {
   const { t } = useTranslation();
@@ -48,7 +45,7 @@ export function CardModal(props: CardModalProps) {
 
   const isSubmitting = create.isPending || update.isPending;
 
-  const handleSave = async (payload: CardInputParsed) => {
+  const handleSave = async (payload: CardInputParsed, rateChange?: RateChange) => {
     try {
       if (props.mode === 'create') {
         await create.mutateAsync({
@@ -77,12 +74,18 @@ export function CardModal(props: CardModalProps) {
             color: payload.color,
             defaultDurationMin: payload.defaultDurationMin,
             defaultStartMinutes: payload.defaultStartMinutes,
-            rateType: payload.rateType,
-            hourlyRate: payload.hourlyRate ?? null,
-            fixedTotal: payload.fixedTotal ?? null,
-            monthlyTotal: payload.monthlyTotal ?? null,
             defaultNote: payload.defaultNote ?? null,
           },
+          // Unchanged, the rate stays out: this form may show an older one.
+          ...(rateChange && {
+            newRate: {
+              rateType: payload.rateType,
+              hourlyRate: payload.hourlyRate,
+              fixedTotal: payload.fixedTotal,
+              monthlyTotal: payload.monthlyTotal,
+              from: rateChange.from,
+            },
+          }),
         });
       }
     } catch (err) {
@@ -112,6 +115,7 @@ export function CardModal(props: CardModalProps) {
           // S21: pre-fill the monthly retainer so an edit save round-trips
           // instead of resetting to null.
           monthlyTotal: props.card.monthlyTotal,
+          previousRates: props.card.previousRates,
           defaultNote: props.card.defaultNote,
         }
       : undefined;
@@ -128,11 +132,12 @@ export function CardModal(props: CardModalProps) {
             {props.mode === 'create' ? t('cards.createCard') : t('cards.editCard')}
           </DialogDescription>
         </DialogHeader>
+        {props.mode === 'edit' && <ReturnEventsButton cardId={props.card.id} />}
         <CardForm
           mode={props.mode}
           defaultValues={defaultValues}
-          onSave={(payload) => {
-            void handleSave(payload);
+          onSave={(payload, rateChange) => {
+            void handleSave(payload, rateChange);
           }}
           onCancel={() => props.onOpenChange(false)}
           isSubmitting={isSubmitting}

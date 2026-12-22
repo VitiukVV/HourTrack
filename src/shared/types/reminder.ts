@@ -45,6 +45,11 @@ export interface Reminder {
   /** Last calendar-sync error message if `syncStatus === 'error'`, else null. */
   syncError: string | null;
   /**
+   * Spec 019 — ISO time the three fields above were last written by calendar
+   * sync. They merge by it, apart from `updatedAt` (`lib/sync/calendarLink.ts`).
+   */
+  calendarStampedAt?: string;
+  /**
    * ISO timestamp the while-open scheduler last fired a toast for this
    * reminder, or `null` if it never has. Prevents toast spam across the 60s
    * scheduler tick and multiple tabs — a per-reminder stamp, not per-device

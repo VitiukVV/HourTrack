@@ -2,8 +2,8 @@ import type { Card, Entry, MonthAdjustment } from '@/shared/types';
 import {
   adjustedEntryShares,
   compareEntriesForDisplay,
-  earningsForEntry,
-  monthlyEarningsPerEntry,
+  entryShare,
+  isRetainerEntry,
 } from '@/shared/utils';
 
 /**
@@ -176,10 +176,7 @@ export function computeReport(
   const entryEarnings = (entry: Entry, card: Card): number => {
     const share = adjustedShare.get(entry.id);
     if (share !== undefined) return share;
-    if (card.rateType === 'monthly' && !entry.useCustomPayment) {
-      return monthlyEarningsPerEntry(entry, card, scopeEntriesByCard.get(card.id) ?? []);
-    }
-    return earningsForEntry(entry, card, entriesByCard.get(card.id) ?? []);
+    return entryShare(entry, card, scopeEntriesByCard.get(card.id) ?? []);
   };
 
   let monthlyContribution = 0;
@@ -203,7 +200,7 @@ export function computeReport(
     for (const entry of cardEntries) {
       const value = entryEarnings(entry, card);
       earnings += value;
-      if (card.rateType === 'monthly' && !entry.useCustomPayment) monthlyContribution += value;
+      if (isRetainerEntry(entry, card)) monthlyContribution += value;
     }
     byCard.push({ card, durationMin, earnings });
   }

@@ -17,9 +17,39 @@ import {
   type AuthTokens,
 } from '@/lib/google/tokenStore';
 import { startTokenRefresh } from '@/lib/google/tokenRefresh';
-import { db, getSettings, updateSettings } from '@/lib/db';
+import {
+  claimData,
+  db,
+  getDataOwner,
+  getSettings,
+  replaceDataOwner,
+  summarizeLocalData,
+  updateSettings,
+  watchDataOwner,
+} from '@/lib/db';
 
 import { AuthContext, type AuthContextValue, type AuthStatus, type AuthUser } from './authContext';
+import { OtherAccountDialog, type OtherAccountQuestion } from './OtherAccountDialog';
+
+interface AuthProviderProps {
+  children: ReactNode;
+  /** Runs a task while no sync is running (the sync lock). */
+  exclusive?: <T>(task: () => Promise<T>) => Promise<T>;
+}
+
+const runNow = <T,>(task: () => Promise<T>): Promise<T> => task();
+
+/**
+ * Note whose data this is, and the first login ever: S13 onboarding uses the
+ * marker to decide whether to launch the tour.
+ */
+async function recordSignIn(email: string): Promise<void> {
+  await claimData(db, email);
+  const settings = await getSettings(db);
+  if (settings && !settings.firstLoginAt) {
+    await updateSettings(db, { firstLoginAt: new Date().toISOString() });
+  }
+}
 
 /**
  * React provider for the auth state machine. Subscribes to the token store
@@ -33,7 +63,8 @@ import { AuthContext, type AuthContextValue, type AuthStatus, type AuthUser } fr
  *      flash stale user-scoped data
  *   4. Status transitions to `'anonymous'` via the tokenStore subscription
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, exclusive = runNow }: AuthProviderProps) {
+  const [question, setQuestion] = useState<OtherAccountQuestion | null>(null);
   const [tokens, setTokensState] = useState<AuthTokens | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -59,6 +90,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return unsub;
   }, []);
 
+  // Another tab switched accounts: this one still shows the previous account's
+  // state, and an open form could save into the new one's data.
+  const switchingRef = useRef(false);
+  useEffect(
+    () =>
+      watchDataOwner(db, () => {
+        if (!switchingRef.current) window.location.reload();
+      }),
+    [],
+  );
+
   // Fetch user-info on first authed transition. The result is also cached
   // into the tokenStore row so a page reload doesn't trigger a fresh fetch.
   useEffect(() => {
@@ -69,6 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: tokens.email,
         name: tokens.name,
         picture: tokens.picture,
+      });
+      recordSignIn(tokens.email).catch((err: unknown) => {
+        console.error('[auth] could not record the sign-in', err);
       });
       return;
     }
@@ -88,12 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name: next.name,
           picture: next.picture,
         });
-        // First-login marker: set Settings.firstLoginAt once. The marker is
-        // consumed by S13 onboarding to decide whether to launch the tour.
-        const settings = await getSettings(db);
-        if (settings && !settings.firstLoginAt) {
-          await updateSettings(db, { firstLoginAt: new Date().toISOString() });
-        }
+        await recordSignIn(info.email);
       } catch (err) {
         // Surface to console; the AuthProvider still considers the user
         // authed (access token works for protected calls), only the profile
@@ -122,9 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     stopRefreshRef.current = startTokenRefresh({
       onAuthLost: () => {
-        // Auth loss is surfaced through the tokenStore subscription
-        // (clearTokens was called inside the worker). Nothing extra to do
-        // here, but keep the hook so callers can extend it.
+        // Surfaced through the tokenStore subscription: the worker marked the
+        // session `signInLost`, and the shell shows a banner.
       },
       onScopeNarrowed: () => {
         // Drive access removed at myaccount.google.com WHILE the session is
@@ -144,18 +183,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokens?.accessToken]);
 
+  // Signing in again after Google ended the session: preselect the account.
+  const accountHint = tokens?.email ?? undefined;
   const signIn = useMemo(
     () => async (): Promise<void> => {
-      const res = await gisSignIn();
-      await setTokens({
+      const res = await gisSignIn({ hint: accountHint });
+      const owner = await getDataOwner(db);
+      // A failure ends the sign-in: whose data this is must never be a guess.
+      const info = await getUserInfo(res.access_token);
+      const session = {
         accessToken: res.access_token,
         accessTokenExpiresAt: Date.now() + normalizeExpiresIn(res.expires_in) * 1000,
         refreshToken: res.refresh_token ?? null,
         idToken: res.id_token ?? null,
         scope: res.scope,
-      });
+        email: info.email,
+        name: info.name ?? null,
+        picture: info.picture ?? null,
+      };
+
+      if (owner && owner.toLowerCase() !== info.email.toLowerCase()) {
+        const { isEmpty, pendingChanges } = await summarizeLocalData(db);
+        const replace =
+          isEmpty ||
+          (await new Promise<boolean>((answer) => {
+            setQuestion({ owner, email: info.email, pendingChanges, answer });
+          }).finally(() => setQuestion(null)));
+        if (!replace) return;
+        switchingRef.current = true;
+        await exclusive(async () => {
+          await replaceDataOwner(db, info.email);
+          await setTokens(session);
+        }).catch((err: unknown) => {
+          switchingRef.current = false;
+          throw err;
+        });
+        // Stores and the sync manager still hold the other account's state.
+        window.location.reload();
+        return;
+      }
+      await setTokens(session);
     },
-    [],
+    [accountHint, exclusive],
   );
 
   const signOut = useMemo(
@@ -184,7 +253,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [status, user, tokens, signIn, signOut],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      <OtherAccountDialog question={question} />
+    </AuthContext.Provider>
+  );
 }
 
 // `useAuth` and the auth types live in `./authContext` so that this module

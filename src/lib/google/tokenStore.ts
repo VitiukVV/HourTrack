@@ -1,4 +1,6 @@
 import type { AuthTokensRow, HourTrackDB } from '@/lib/db/schema';
+import { liveQuery } from 'dexie';
+
 import { db as singletonDb } from '@/lib/db';
 
 /**
@@ -31,6 +33,11 @@ export interface AuthTokens {
   email: string | null;
   name: string | null;
   picture: string | null;
+  /**
+   * Spec 022 — Google refused to renew this sign-in. The row stays, so the app
+   * keeps working on local data and queues changes, but the token is not used.
+   */
+  signInLost?: boolean;
 }
 
 const KEY = 'current' as const;
@@ -38,8 +45,12 @@ const KEY = 'current' as const;
 type Listener = (next: AuthTokens | null) => void;
 const listeners = new Set<Listener>();
 
+/** Counts this tab's writes, so a read that one overtook is not delivered. */
+let writes = 0;
+
 /** Notify all subscribers with the current snapshot. */
 function emit(next: AuthTokens | null): void {
+  writes += 1;
   for (const l of listeners) {
     try {
       l(next);
@@ -93,11 +104,45 @@ export async function setTokens(
   const next: AuthTokens = {
     ...base,
     ...patch,
+    signInLost: false,
   };
   const row: AuthTokensRow = { key: KEY, ...next };
   await db.authTokens.put(row);
   emit(next);
   return next;
+}
+
+/**
+ * Store the result of renewing `renewed`, unless the session changed while
+ * Google was answering: the user signed out, signed in again, or switched
+ * accounts, here or in another tab. Then nothing is written and it returns
+ * `false` — the old account's token must never reach the new one's session.
+ */
+export async function setRenewedTokens(
+  renewed: AuthTokens,
+  patch: Pick<
+    AuthTokens,
+    'accessToken' | 'accessTokenExpiresAt' | 'refreshToken' | 'idToken' | 'scope'
+  >,
+  db: HourTrackDB = singletonDb,
+): Promise<boolean> {
+  return updateIfCurrent(renewed.accessToken, { ...patch, signInLost: false }, db);
+}
+
+async function updateIfCurrent(
+  accessToken: string,
+  patch: Partial<AuthTokens>,
+  db: HourTrackDB,
+): Promise<boolean> {
+  const next = await db.transaction('rw', db.authTokens, async () => {
+    const row = await db.authTokens.get(KEY);
+    if (row?.accessToken !== accessToken) return null;
+    const updated: AuthTokensRow = { ...row, ...patch };
+    await db.authTokens.put(updated);
+    return updated;
+  });
+  if (next) emit(rowToTokens(next));
+  return next !== null;
 }
 
 /**
@@ -123,6 +168,18 @@ export async function setUserProfile(
 }
 
 /**
+ * Google ended the sign-in that `accessToken` belongs to: keep the session row
+ * but mark it unusable. Returns `false`, changing nothing, when the session has
+ * moved on since.
+ */
+export async function markSignInLost(
+  accessToken: string,
+  db: HourTrackDB = singletonDb,
+): Promise<boolean> {
+  return updateIfCurrent(accessToken, { signInLost: true }, db);
+}
+
+/**
  * Wipe the tokens row. Emits `null` to subscribers afterwards.
  */
 export async function clearTokens(db: HourTrackDB = singletonDb): Promise<void> {
@@ -131,22 +188,37 @@ export async function clearTokens(db: HourTrackDB = singletonDb): Promise<void> 
 }
 
 /**
- * Subscribe to token-store updates. Returns the unsubscribe function.
+ * Subscribe to token-store updates, made in this tab or another one. Returns
+ * the unsubscribe function.
  *
  * The listener is invoked AFTER subscribe with the current snapshot, so
  * consumers don't need a separate initial read. Useful for the
  * `AuthProvider` effect.
  */
 export function subscribe(listener: Listener, db: HourTrackDB = singletonDb): () => void {
-  listeners.add(listener);
-  // Fire-and-forget initial snapshot; if the read fails the listener simply
-  // won't see an initial value (consumer can call `getTokens` directly).
-  void getTokens(db)
-    .then(listener)
-    .catch(() => {
-      /* swallow -- listener sees no initial value */
-    });
+  let last: string | undefined;
+  const deliver: Listener = (next) => {
+    const snapshot = JSON.stringify(next);
+    if (snapshot === last) return;
+    last = snapshot;
+    listener(next);
+  };
+  listeners.add(deliver);
+  // The initial snapshot, then every change, other tabs' included.
+  const live = liveQuery(async () => {
+    const before = writes;
+    const tokens = await getTokens(db);
+    return { tokens, overtaken: before !== writes };
+  }).subscribe({
+    next: ({ tokens, overtaken }) => {
+      if (!overtaken) deliver(tokens);
+    },
+    error: (err: unknown) => {
+      console.error('[tokenStore] could not read the session', err);
+    },
+  });
   return () => {
-    listeners.delete(listener);
+    listeners.delete(deliver);
+    live.unsubscribe();
   };
 }

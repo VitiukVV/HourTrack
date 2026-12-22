@@ -1,7 +1,7 @@
 # HourTrack
 
 > Personal PWA for tracking work hours -- Google-only auth, Google Drive sync, Google Calendar integration.
-> Trilingual UA / EN / ES. v1.1.0.
+> Trilingual UA / EN / ES.
 
 HourTrack is a self-hosted single-user PWA. Every fork runs its own
 Google Cloud project, its own Vercel deployment, and stores data in
@@ -34,18 +34,18 @@ sharing. One Google account = one HourTrack instance.
 
 ## Features
 
-| Category | Capability                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------- |
-| Calendar | Month / Week views. Click a day to add an entry under the active card. +N more → dedicated DayPage.         |
-| Cards    | Name, color (12-preset palette), default duration, rate (`hourly` OR `fixed total`), default note.          |
-| Entries  | Hours + minutes input. Custom payment override (bypasses hours × rate). Per-entry notes.                    |
-| Auth     | Google OAuth 2.0 (PKCE). Persistent session via silent re-auth. Logout only via manual Settings.            |
-| Sync     | Drive App Folder `data.json` with LWW merge. Offline queue with exponential back-off.                       |
-| Backup   | Manual + auto (every 3 days). Restore from any snapshot in Settings.                                        |
-| Calendar | Events created/updated/deleted in lockstep with entries. Cascade delete on entry delete.                    |
-| Reports  | Filters (cards, date range). Metrics card + entry-row table (Date/Project/Hours/Sum). Show archived toggle. |
-| PWA      | Installable. Service worker (Workbox). Works offline. Trilingual UA / EN / ES.                              |
-| Privacy  | Three minimum-privilege scopes only: `openid email profile`, `calendar.app.created`, `drive.appdata`.       |
+| Category | Capability                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Calendar | Month / Week views. Click a day to add an entry under the active card. +N more → dedicated DayPage.                             |
+| Cards    | Name, color (12-preset palette), default duration, rate (`hourly`, `fixed` OR `monthly`), default note.                         |
+| Entries  | Hours + minutes input. Custom payment override (bypasses hours × rate). Per-entry notes.                                        |
+| Auth     | Google Identity Services token flow (no refresh token). Persistent session via silent re-auth. Logout only via manual Settings. |
+| Sync     | Drive App Folder `data.json` with LWW merge. Offline queue with exponential back-off.                                           |
+| Backup   | Manual + auto (every 3 days). Restore from any snapshot in Settings.                                                            |
+| Calendar | Events created/updated/deleted in lockstep with entries. Cascade delete on entry delete.                                        |
+| Reports  | Filters (cards, date range). Metrics card + entry-row table (Date/Project/Hours/Sum). Show archived toggle.                     |
+| PWA      | Installable. Service worker (Workbox). Works offline. Trilingual UA / EN / ES.                                                  |
+| Privacy  | Three minimum-privilege scopes only: `openid email profile`, `calendar.app.created`, `drive.appdata`.                           |
 
 ## Tech stack
 
@@ -60,7 +60,7 @@ sharing. One Google account = one HourTrack instance.
 | Local storage    | Dexie (IndexedDB)                                 |
 | PWA              | vite-plugin-pwa (Workbox)                         |
 | i18n             | i18next + react-i18next                           |
-| Auth             | Google Identity Services (PKCE)                   |
+| Auth             | Google Identity Services (token flow)             |
 | Drive / Calendar | `fetch` against Google REST v3 APIs               |
 | Hosting          | Vercel (free tier, default domain)                |
 | Package manager  | pnpm 10                                           |
@@ -82,7 +82,7 @@ sharing. One Google account = one HourTrack instance.
 │  └──────┬──────────────────────────────┬────────┘   │
 └─────────┼──────────────────────────────┼────────────┘
           │ Google Identity              │
-          │ Services (PKCE)              │
+          │ Services                     │
           ▼                              ▼
    ┌──────────────┐              ┌─────────────────┐
    │ Google Drive │              │ Google Calendar │

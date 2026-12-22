@@ -22,6 +22,10 @@ export interface ResyncModalProps {
   onOpenChange: (open: boolean) => void;
   /** Repair-only vs full force re-sync. Defaults to repair. */
   mode?: ResyncMode;
+  /** The run ended, wholly or partly: event ids may have changed and need uploading. */
+  onFinished?: () => void;
+  /** Wraps the run, e.g. in the sync lock. */
+  exclusive?: <T>(task: () => Promise<T>) => Promise<T>;
 }
 
 /**
@@ -34,7 +38,13 @@ export interface ResyncModalProps {
  * going; finished events are stamped in Dexie regardless). A future
  * AbortSignal hook is flagged as an S13 followup if users complain.
  */
-export function ResyncModal({ open, onOpenChange, mode = 'only-errored' }: ResyncModalProps) {
+export function ResyncModal({
+  open,
+  onOpenChange,
+  mode = 'only-errored',
+  onFinished,
+  exclusive = (task) => task(),
+}: ResyncModalProps) {
   const { t } = useTranslation();
   const { tokens } = useAuth();
   const accessToken = tokens?.accessToken ?? null;
@@ -68,12 +78,14 @@ export function ResyncModal({ open, onOpenChange, mode = 'only-errored' }: Resyn
       // One fresh token for the whole run; `runResyncAll` counts per-entry
       // failures instead of throwing, so the 401 retry does not apply here.
       const summary = await withFreshToken((token) =>
-        runResyncAll({
-          accessToken: token,
-          database: db,
-          mode: modeRef.current,
-          onProgress: (done, total) => setProgress({ done, total }),
-        }),
+        exclusive(() =>
+          runResyncAll({
+            accessToken: token,
+            database: db,
+            mode: modeRef.current,
+            onProgress: (done, total) => setProgress({ done, total }),
+          }),
+        ),
       );
       setResult({
         succeeded: summary.succeeded,
@@ -94,6 +106,7 @@ export function ResyncModal({ open, onOpenChange, mode = 'only-errored' }: Resyn
       console.error('[ResyncModal] runResyncAll threw:', err);
       toast.error(t('googleCalendar.resyncFailed'));
     } finally {
+      onFinished?.();
       setBusy(false);
     }
   };

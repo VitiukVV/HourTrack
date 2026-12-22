@@ -156,7 +156,7 @@ describe('applySnapshot — merge mode (S29 row-wise LWW)', () => {
     expect(ids).toEqual(['e1', 'e2-midflight']);
   });
 
-  it('legacy replace mode WOULD have destroyed that mid-flight entry (documents the loss)', async () => {
+  it('replace mode WOULD have destroyed that mid-flight entry (documents the loss)', async () => {
     const c = card('c1', '2026-05-10T00:00:00.000Z');
     const e1 = entry('e1', 'c1', '2026-05-10T00:00:00.000Z');
     await db.cards.put(c);

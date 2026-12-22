@@ -6,6 +6,7 @@ import {
   adjustedEntryShares,
   calculatedMonthTotal,
   earningsForEntry,
+  entryShare,
   monthlyEarningsForPeriod,
   monthlyEarningsPerEntry,
 } from './earnings';
@@ -523,5 +524,57 @@ describe('adjustedEntryShares (spec 011)', () => {
   it('returns an empty map for a month without cleanings', () => {
     const c = makeCard();
     expect(adjustedEntryShares(c, [], 30).size).toBe(0);
+  });
+});
+
+describe('a rate that changed (spec 021)', () => {
+  const hourly = makeCard({
+    hourlyRate: 15,
+    previousRates: [
+      {
+        rateType: 'hourly',
+        hourlyRate: 10,
+        fixedTotal: null,
+        monthlyTotal: null,
+        before: '2026-05-10',
+      },
+    ],
+  });
+  const monthly = makeCard({
+    rateType: 'monthly',
+    hourlyRate: null,
+    monthlyTotal: 300,
+    previousRates: [
+      {
+        rateType: 'monthly',
+        hourlyRate: null,
+        fixedTotal: null,
+        monthlyTotal: 200,
+        before: '2026-05-01',
+      },
+    ],
+  });
+  const on = (date: string) => makeEntry({ id: date, date });
+
+  it('uses the rate of the entry date', () => {
+    const entries = [on('2026-05-09'), on('2026-05-10')];
+    expect(entries.map((e) => earningsForEntry(e, hourly, entries))).toEqual([10, 15]);
+    expect(calculatedMonthTotal(hourly, entries, '2026-05')).toBe(25);
+  });
+
+  it('bills each month its own retainer', () => {
+    const entries = [on('2026-04-02'), on('2026-04-03'), on('2026-05-04')];
+    expect(monthlyEarningsForPeriod(monthly, entries, '2026-04-01', '2026-05-31')).toBe(500);
+    expect(entries.map((e) => entryShare(e, monthly, entries))).toEqual([100, 100, 300]);
+  });
+
+  it('a card that became monthly keeps paying old entries by the hour', () => {
+    const card = {
+      ...monthly,
+      previousRates: [{ ...hourly.previousRates![0]!, before: '2026-05-01' }],
+    };
+    const entries = [on('2026-04-02'), on('2026-05-04')];
+    expect(calculatedMonthTotal(card, [entries[0]!], '2026-04')).toBe(10);
+    expect(calculatedMonthTotal(card, [entries[1]!], '2026-05')).toBe(300);
   });
 });

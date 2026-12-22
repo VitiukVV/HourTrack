@@ -7,6 +7,7 @@ export * from './repos/settings';
 export * from './repos/cards';
 export * from './repos/cardOrder';
 export * from './repos/entries';
+export * from './repos/calendarLink';
 export * from './repos/payments';
 export * from './repos/reminders';
 export * from './repos/monthAdjustments';

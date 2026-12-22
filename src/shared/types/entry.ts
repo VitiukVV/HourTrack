@@ -55,6 +55,11 @@ export interface Entry {
   syncStatus: SyncStatus;
   /** Last error message if `syncStatus === 'error'`, otherwise null. */
   syncError: string | null;
+  /**
+   * Spec 019 — ISO time the three fields above were last written by calendar
+   * sync. They merge by it, apart from `updatedAt` (`lib/sync/calendarLink.ts`).
+   */
+  calendarStampedAt?: string;
   /** ISO timestamp at creation. */
   createdAt: string;
   /** ISO timestamp of the most recent write. */

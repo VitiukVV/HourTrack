@@ -14,6 +14,8 @@ import {
   getSettings,
   type HourTrackDB,
 } from '@/lib/db';
+import { newestCalendar, withNewestLink } from '@/lib/sync/calendarLink';
+import { replaceWithSnapshot } from '@/lib/sync/replaceWithSnapshot';
 import { getOrCreateDeviceId } from '@/lib/sync/deviceId';
 import { defaultSettings } from '@/lib/db/queries';
 
@@ -46,7 +48,8 @@ import { defaultSettings } from '@/lib/db/queries';
  *
  * `applySnapshot` has two modes (S29):
  *
- *   - `'replace'` (default) — clear-and-rewrite. Used by the DESTRUCTIVE
+ *   - `'replace'` (default) — clear-and-rewrite, recorded as edits made now so
+ *     other devices follow it (`replaceWithSnapshot`). Used by the DESTRUCTIVE
  *     restore flow (`features/backup/restoreFlow.ts`), where the user has
  *     explicitly chosen to overwrite local data with a chosen backup. Local
  *     rows absent from the snapshot are wiped.
@@ -152,7 +155,8 @@ type TombstoneMap = Map<string, { entityId: string; deletedAt: string }>;
 
 /**
  * Row-wise LWW apply for one synced store. Writes a merged row only when it
- * wins LWW against the live row (newer `updatedAt`; ties keep local), and
+ * wins LWW against the live row (newer `updatedAt`; ties keep local) or
+ * carries a newer calendar link (`withNewestLink`), and
  * deletes a live row only when a winning tombstone (`deletedAt > updatedAt`)
  * covers it. A live row absent from `rows` and not covered by a winning
  * tombstone is left untouched — that is the mid-flush write we must not lose.
@@ -172,10 +176,14 @@ async function mergeRowsIntoTable<T extends { id: string; updatedAt: string }>(
     // resurrect a deleted id.
     if (tomb && tomb.deletedAt > row.updatedAt) continue;
     const cur = live.get(row.id);
-    if (!cur || row.updatedAt > cur.updatedAt) {
+    if (!cur) {
       puts.push(row);
+      continue;
     }
-    // else: live row is newer or a tie → keep it (mid-flush write survives).
+    // A live row that is newer or a tie stays (a mid-flush write survives).
+    const next =
+      row.updatedAt > cur.updatedAt ? withNewestLink(row, cur) : withNewestLink(cur, row);
+    if (next !== cur) puts.push(next);
   }
 
   const deletes: string[] = [];
@@ -231,6 +239,7 @@ export async function applySnapshot(
       database.shoppingItems,
       database.tombstones,
       database.settings,
+      database.syncQueue,
     ],
     async () => {
       // S27: payments ride the snapshot. Older (v2/v3) snapshots omit the
@@ -245,23 +254,10 @@ export async function applySnapshot(
       const shoppingItems = snapshot.shoppingItems ?? [];
       const tombstones = snapshot.tombstones ?? [];
 
+      const existing = await database.settings.get('current');
+      let replacedAt: string | undefined;
       if (mode === 'replace') {
-        // Destructive restore: wipe + rewrite each store. bulkPut is
-        // idempotent on conflicting keys.
-        await database.cards.clear();
-        if (snapshot.cards.length > 0) await database.cards.bulkPut(snapshot.cards);
-        await database.entries.clear();
-        if (snapshot.entries.length > 0) await database.entries.bulkPut(snapshot.entries);
-        await database.payments.clear();
-        if (payments.length > 0) await database.payments.bulkPut(payments);
-        await database.reminders.clear();
-        if (reminders.length > 0) await database.reminders.bulkPut(reminders);
-        await database.monthAdjustments.clear();
-        if (monthAdjustments.length > 0) await database.monthAdjustments.bulkPut(monthAdjustments);
-        await database.shoppingItems.clear();
-        if (shoppingItems.length > 0) await database.shoppingItems.bulkPut(shoppingItems);
-        await database.tombstones.clear();
-        if (tombstones.length > 0) await database.tombstones.bulkPut(tombstones);
+        replacedAt = await replaceWithSnapshot(database, snapshot, !!existing?.hourtrackCalendarId);
       } else {
         // S29 sync pull: row-wise LWW apply — NO clear(). Preserves any local
         // row written after the snapshot was built.
@@ -276,7 +272,6 @@ export async function applySnapshot(
       }
 
       // Merge Settings with care: keep local device bookkeeping.
-      const existing = await database.settings.get('current');
       const existingPublic: Settings = existing
         ? (() => {
             const { key: _k, ...rest } = existing;
@@ -301,13 +296,17 @@ export async function applySnapshot(
         deviceId: existingPublic.deviceId,
         driveDataFileId: existingPublic.driveDataFileId,
         driveDataEtag: existingPublic.driveDataEtag,
+        ...newestCalendar(existingPublic, snapshot.settings),
+        // An old backup must not switch the calendar on or off (spec 020).
+        calendarOff: mode === 'replace' ? existingPublic.calendarOff : prefs.calendarOff,
         // S13: pre-S13 snapshots predate `onboardingSeen`. If the inbound
         // snapshot omitted the field, prefer the LOCAL value so a user who
         // already dismissed the tour on this device doesn't see it again
         // after a restore. Defaults to `false` for brand-new installs.
         onboardingSeen: snapshot.settings.onboardingSeen || existingPublic.onboardingSeen || false,
         // Carry the winning preference stamp forward.
-        settingsUpdatedAt: keepLocalPrefs ? localStamp || undefined : snapStamp || undefined,
+        // A restore counts as a preference change made now (spec 020).
+        settingsUpdatedAt: replacedAt ?? ((keepLocalPrefs ? localStamp : snapStamp) || undefined),
       };
       await database.settings.put({ key: 'current', ...merged });
       return {

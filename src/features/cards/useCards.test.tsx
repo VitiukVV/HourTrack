@@ -198,6 +198,35 @@ describe('useUpdateCardMutation', () => {
     spy.mockRestore();
   });
 
+  it('spec 021: a new rate joins the stored history and updates the events', async () => {
+    const { getSyncManager } = await import('@/features/sync/SyncManager');
+    const spy = vi.spyOn(getSyncManager(), 'enqueue');
+    const card = await createCard(testDb, makeCardInput());
+    const upd = renderHook(() => useUpdateCardMutation(), { wrapper: wrapper() });
+    const rate = { rateType: 'hourly', fixedTotal: null, monthlyTotal: null } as const;
+
+    for (const [hourlyRate, from] of [
+      [77, '2026-02-01'],
+      [88, '2026-03-01'],
+    ] as const) {
+      await act(async () => {
+        await upd.result.current.mutateAsync({
+          id: card.id,
+          patch: {},
+          newRate: { ...rate, hourlyRate, from },
+        });
+      });
+    }
+
+    const stored = await testDb.cards.get(card.id);
+    expect(stored?.hourlyRate).toBe(88);
+    expect(stored?.previousRates?.map((past) => past.before)).toEqual(['2026-02-01', '2026-03-01']);
+    await waitFor(() =>
+      expect(spy.mock.calls.filter((c) => c[0]?.op === 'bulkUpdateCardEvents')).toHaveLength(2),
+    );
+    spy.mockRestore();
+  });
+
   it('S16b: name change still enqueues bulkUpdateCardEvents (unchanged cascade)', async () => {
     const { getSyncManager } = await import('@/features/sync/SyncManager');
     const mgr = getSyncManager();

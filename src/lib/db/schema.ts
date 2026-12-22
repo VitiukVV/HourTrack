@@ -199,7 +199,8 @@ export interface TombstoneRow extends Tombstone {
 
 /**
  * Row shape for the v2 `authTokens` store (S09). A single row keyed
- * `'current'` carries the Google sign-in session (GIS token client).
+ * `'current'` carries the Google sign-in session (GIS token client). A second row,
+ * `'owner'`, names the account the local data belongs to (`repos/dataOwner.ts`).
  *
  * `refreshToken` is `string | null`: the GIS token client issues none, so it
  * is normally null and silent re-auth via `prompt: 'none'` renews the access
@@ -222,6 +223,8 @@ export interface AuthTokensRow {
   email: string | null;
   name: string | null;
   picture: string | null;
+  /** Spec 022 — Google refused the renewal; only a new sign-in helps. */
+  signInLost?: boolean;
 }
 
 // The card rank / retired-colour constants and the id comparator live in

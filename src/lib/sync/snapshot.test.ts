@@ -166,7 +166,12 @@ describe('applySnapshot', () => {
     expect(cards.find((c) => c.id === localCard.id)).toBeUndefined();
 
     const tombs = await getAllTombstones(db);
-    expect(tombs).toEqual([incomingTomb]);
+    // The wiped card leaves a tombstone, so other devices drop it too (spec 020).
+    expect(tombs).toHaveLength(2);
+    expect(tombs).toContainEqual(incomingTomb);
+    expect(tombs).toContainEqual(
+      expect.objectContaining({ entityId: localCard.id, entityType: 'card' }),
+    );
 
     const entries = await getAllEntries(db);
     expect(entries).toHaveLength(0);

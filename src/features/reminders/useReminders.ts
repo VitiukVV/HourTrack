@@ -46,8 +46,8 @@ function enqueueReminderEventUpsert(
   enqueueSync({ op, entityType: 'reminder', entityId: reminderId }, 'useReminders');
 }
 
+/** A `null` id still goes out — see `enqueueDeleteCalendarEvent` in `useEntries`. */
 function enqueueDeleteReminderEvent(reminderId: string, googleEventId: string | null): void {
-  if (!googleEventId) return;
   enqueueSync(
     {
       op: 'deleteReminderEvent',

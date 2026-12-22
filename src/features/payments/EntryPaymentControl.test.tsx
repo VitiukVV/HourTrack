@@ -252,3 +252,24 @@ describe('EntryPaymentControl — review fixes', () => {
     expect(await getAllPayments(db)).toHaveLength(1);
   });
 });
+
+it('spec 021: an old hourly entry keeps its payment button on a card that is monthly now', async () => {
+  const { hourlyRate, ...rest } = card();
+  const nowMonthly = {
+    ...rest,
+    rateType: 'monthly' as const,
+    hourlyRate: null,
+    monthlyTotal: 300,
+    previousRates: [
+      {
+        rateType: 'hourly' as const,
+        hourlyRate,
+        fixedTotal: null,
+        monthlyTotal: null,
+        before: '2026-08-01',
+      },
+    ],
+  };
+  wrap(<EntryPaymentControl entry={entry} card={nowMonthly} allCardEntries={[entry]} />);
+  expect(await screen.findByRole('button')).toBeInTheDocument();
+});

@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,9 +10,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/lib/i18n/i18n';
 
 import type * as dbModule from '@/lib/db';
-import { HourTrackDB, createCard, createEntry, createPayment, initDB } from '@/lib/db';
+import {
+  HourTrackDB,
+  createCard,
+  createEntry,
+  createPayment,
+  getEntriesByDateRange,
+  initDB,
+} from '@/lib/db';
 import type { Card, Entry } from '@/shared/types';
 
+import { getSyncManager } from '@/features/sync/SyncManager';
 import { useCalendarCardFilter } from '@/features/cards/calendarCardFilterStore';
 
 import { formatDuration } from '@/shared/utils';
@@ -320,6 +329,65 @@ describe('WeekView — responsive (S18)', () => {
     renderWeek();
     expect(await screen.findByTestId('week-view-grid')).toBeInTheDocument();
     expect(screen.queryByTestId('week-view-agenda-wrap')).not.toBeInTheDocument();
+  });
+});
+
+describe('WeekView — repeat last week (spec 025)', () => {
+  it('previews last week, leaves taken days unticked, and creates only the ticked entries', async () => {
+    const user = userEvent.setup();
+    const spy = vi.spyOn(getSyncManager(), 'enqueue');
+    const card = await createCard(testDb, makeCardInput({ name: 'Raquel' }));
+    const archived = await createCard(testDb, makeCardInput({ name: 'Old', isArchived: true }));
+    const own = { useCustomPayment: true, customPayment: 33, note: 'windows' };
+    await createEntry(
+      testDb,
+      makeEntryInput(card.id, '2026-05-04', { ...own, googleEventId: 'ev', syncStatus: 'synced' }),
+    );
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-05'));
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-06'));
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-07', { durationMin: 0 }));
+    await createEntry(testDb, makeEntryInput(archived.id, '2026-05-08'));
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-13'));
+
+    renderWeek();
+    await user.click(screen.getByRole('button', { name: 'Repeat last week' }));
+    const boxes = await screen.findAllByRole('checkbox');
+    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true, false]);
+    expect(boxes[0]?.closest('label')).toHaveTextContent('Mon 11.05 · Raquel');
+    expect(boxes[0]?.closest('label')).toHaveTextContent('33 € · windows');
+
+    await user.click(boxes[1]!);
+    await user.click(screen.getByRole('button', { name: 'Add (1)' }));
+    await waitFor(() => expect(screen.queryByTestId('repeat-week-dialog')).toBeNull());
+
+    const week = await getEntriesByDateRange(testDb, '2026-05-11', '2026-05-17');
+    expect(week.map((e) => e.date)).toEqual(['2026-05-11', '2026-05-13']);
+    expect(week[0]).toMatchObject({ ...own, startMinutes: 600, googleEventId: null });
+    expect(spy.mock.calls.map(([op]) => [op.op, op.entityId])).toEqual([
+      ['pushDataJson', week[0]?.id],
+      ['createCalendarEvent', week[0]?.id],
+    ]);
+    spy.mockRestore();
+  });
+
+  it('keeps an entry unticked when a sync brings in one for its day', async () => {
+    const user = userEvent.setup();
+    const card = await createCard(testDb, makeCardInput({ name: 'Raquel' }));
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-04'));
+    renderWeek();
+    await user.click(screen.getByRole('button', { name: 'Repeat last week' }));
+    await user.click(await screen.findByRole('checkbox'));
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-11'));
+    await screen.findByText('This day already has an entry');
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('says when there is nothing to repeat', async () => {
+    const user = userEvent.setup();
+    renderWeek();
+    await user.click(screen.getByRole('button', { name: 'Repeat last week' }));
+    expect(await screen.findByText(/no entries last week/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add (0)' })).toBeDisabled();
   });
 });
 

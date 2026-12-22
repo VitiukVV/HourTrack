@@ -12,6 +12,13 @@
 export { db, HourTrackDB, CARD_POSITION_SPACING } from './schema';
 export type { SettingsRow, SyncQueueRow, SyncQueueOp, TombstoneRow } from './schema';
 export type { CardCreateInput } from './queries';
+export {
+  claimData,
+  getDataOwner,
+  replaceDataOwner,
+  summarizeLocalData,
+  watchDataOwner,
+} from './repos/dataOwner';
 
 export {
   defaultSettings,
@@ -36,9 +43,11 @@ export {
   getEntryById,
   getEntriesByCardId,
   getEntriesByCardAndDate,
+  createEntries,
   createEntry,
   updateEntry,
   deleteEntry,
+  stampCalendarLink,
   // payments
   getAllPayments,
   listPaymentsByPeriod,
@@ -71,7 +80,6 @@ export {
   // settings
   getSettings,
   updateSettings,
-  disconnectCalendar,
   // sync queue
   enqueueSyncOp,
   getReadySyncQueueRows,

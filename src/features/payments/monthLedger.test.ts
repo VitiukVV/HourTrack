@@ -209,6 +209,18 @@ describe('ledgerTotals', () => {
     expect(totals.outstanding).toBe(15);
   });
 
+  it('one overpaid card does not hide what another still owes', () => {
+    const cards = [card('a', { hourlyRate: 20 }), card('b', { hourlyRate: 20 })];
+    const entries = [
+      entry('e1', 'a', '2026-07-07', { durationMin: 300 }), // 100
+      entry('e2', 'b', '2026-07-08', { durationMin: 300 }), // 100
+    ];
+    const totals = ledgerTotals(
+      computeMonthLedger(cards, entries, [payment('p1', 'a', 200)], PERIOD),
+    );
+    expect(totals).toEqual({ expected: 200, received: 200, outstanding: 100 });
+  });
+
   it('outstanding clamps to 0 on overpayment', () => {
     const cards = [card('a', { hourlyRate: 20 })];
     const entries = [entry('e1', 'a', '2026-07-07', { durationMin: 60 })]; // 1h → 20

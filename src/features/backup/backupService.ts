@@ -172,6 +172,11 @@ export async function createBackup(opts: CreateBackupOptions): Promise<CreateBac
   };
 }
 
+/** The digits of the name's timestamp: comparable across both filename formats. */
+function backupStamp(name: string): string {
+  return name.replace(/\D/g, '');
+}
+
 export interface RotateBackupsOptions {
   accessToken: string;
   database?: HourTrackDB;
@@ -190,8 +195,8 @@ export interface RotateBackupsOptions {
  * surprising results when a user manually re-uploads or restores a snapshot
  * (`modifiedTime` resets, but the date-stamped name doesn't).
  *
- * Pre-restore safety backups count against the cap. They sort by their `ts`
- * suffix so they interleave correctly with regular cadenced backups.
+ * Pre-restore safety backups count against the cap and age like any other copy.
+ * The list order is no use for that: it puts every `pre-restore-…` name first.
  */
 export async function rotateBackups(opts: RotateBackupsOptions): Promise<number> {
   const keep = opts.keepCount ?? BACKUP_KEEP_COUNT;
@@ -200,9 +205,9 @@ export async function rotateBackups(opts: RotateBackupsOptions): Promise<number>
     fetchImpl: opts.fetchImpl,
   });
   if (files.length <= keep) return 0;
-  // listBackupFiles returns newest-first. Drop the head `keep` items; the
-  // tail is what we delete.
-  const toDelete = files.slice(keep);
+  const toDelete = files
+    .sort((a, b) => backupStamp(b.name).localeCompare(backupStamp(a.name)))
+    .slice(keep);
   let deleted = 0;
   for (const f of toDelete) {
     try {

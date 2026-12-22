@@ -7,6 +7,7 @@ import type { Card, Entry } from '@/shared/types';
 import { HourTrackDB } from '@/lib/db/schema';
 import { createCard, createEntry, getCardById, initDB, updateSettings } from '@/lib/db/queries';
 
+import { ENTRY_NOT_SYNCABLE, UnsyncableEntryError } from './buildEvent';
 import {
   handleBulkUpdateCardEvents,
   handleCreateCalendarEvent,
@@ -76,6 +77,8 @@ function makeFetch(stubs: Stub[]): { fetchImpl: typeof fetch; calls: string[] } 
   const calls: string[] = [];
   const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
+    // The calendar itself exists unless a test says otherwise.
+    if (/\/calendars\/[^/]+\?fields=id$/.test(url)) return jsonResponse(200, { id: 'cal' });
     calls.push(`${init?.method ?? 'GET'} ${url}`);
     const idx = queue.findIndex((s) => s.match(url, init));
     if (idx === -1) throw new Error(`Unexpected fetch: ${init?.method ?? 'GET'} ${url}`);
@@ -180,7 +183,11 @@ describe('handleCreateCalendarEvent', () => {
           url.includes('cal-stale') && url.includes('/events') && init?.method === 'POST',
         response: () => new Response('gone', { status: 404 }),
       },
-      // ensureCalendar({ forceRecreate: true }) → POST /calendars
+      // ensureCalendar({ forceRecreate: true }) → lookup, then POST /calendars
+      {
+        match: (url) => url.includes('calendarList'),
+        response: () => jsonResponse(200, { items: [] }),
+      },
       {
         match: (url, init) => url.endsWith('/calendars') && init?.method === 'POST',
         response: () => jsonResponse(200, { id: 'cal-fresh', summary: 'HourTrack' }),
@@ -202,7 +209,7 @@ describe('handleCreateCalendarEvent', () => {
     const fresh = await db.entries.get(entry.id);
     expect(fresh?.googleEventId).toBe('evt-after-recovery');
     expect(fresh?.syncStatus).toBe('synced');
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
   });
 
   it('stamps syncStatus=error + rethrows on transient failure', async () => {
@@ -387,14 +394,19 @@ describe('handleDeleteCalendarEvent', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('is a no-op when no hourtrackCalendarId is set (user disconnected)', async () => {
-    const { fetchImpl, calls } = makeFetch([]);
+  it('creates nothing when the user has no HourTrack calendar', async () => {
+    const { fetchImpl, calls } = makeFetch([
+      {
+        match: (url) => url.includes('calendarList'),
+        response: () => jsonResponse(200, { items: [] }),
+      },
+    ]);
     await handleDeleteCalendarEvent('evt-anything', {
       accessToken: 'tk',
       database: db,
       fetchImpl,
     });
-    expect(calls).toHaveLength(0);
+    expect(calls).toHaveLength(1);
   });
 });
 
@@ -426,6 +438,9 @@ describe('handleBulkUpdateCardEvents', () => {
       if (init?.method === 'PATCH') {
         patches += 1;
         return jsonResponse(200, { id: 'whatever' });
+      }
+      if (input.toString().endsWith('/calendars/cal-cached?fields=id')) {
+        return jsonResponse(200, { id: 'cal-cached' });
       }
       throw new Error(`Unexpected ${init?.method} ${input.toString()}`);
     }) as typeof fetch;
@@ -472,7 +487,9 @@ describe('handleBulkUpdateCardEvents', () => {
     );
     await updateSettings(db, { hourtrackCalendarId: 'cal-cached' });
 
-    const fetchImpl = (async () => new Response('', { status: 404 })) as typeof fetch;
+    const { fetchImpl } = makeFetch([
+      { match: () => true, response: () => new Response('', { status: 404 }) },
+    ]);
 
     await expect(
       handleBulkUpdateCardEvents(card.id, {
@@ -500,5 +517,36 @@ describe('handleBulkUpdateCardEvents', () => {
     // Card lookup returned undefined — confirm via the public helper for transparency.
     const lookup = await getCardById(db, 'non-existent-card');
     expect(lookup).toBeUndefined();
+  });
+});
+
+describe('an entry that cannot become an event (spec 018)', () => {
+  it('stamps an explained error on create without calling Google', async () => {
+    const card = await createCard(db, makeCard());
+    const entry = await createEntry(db, makeEntry(card.id, { durationMin: 0 }));
+    const { fetchImpl, calls } = makeFetch([]);
+    await expect(
+      handleCreateCalendarEvent(entry.id, { accessToken: 't', database: db, fetchImpl }),
+    ).rejects.toBeInstanceOf(UnsyncableEntryError);
+    expect(calls).toEqual([]);
+    expect(await db.entries.get(entry.id)).toMatchObject({
+      syncStatus: 'error',
+      syncError: ENTRY_NOT_SYNCABLE,
+    });
+  });
+
+  it('does not fail the bulk update of its card', async () => {
+    await updateSettings(db, { hourtrackCalendarId: 'cal-1' });
+    const card = await createCard(db, makeCard());
+    const bad = await createEntry(
+      db,
+      makeEntry(card.id, { durationMin: 0, googleEventId: 'ev-bad' }),
+    );
+    await handleBulkUpdateCardEvents(card.id, {
+      accessToken: 't',
+      database: db,
+      fetchImpl: makeFetch([]).fetchImpl,
+    });
+    expect((await db.entries.get(bad.id))?.syncError).toBe(ENTRY_NOT_SYNCABLE);
   });
 });

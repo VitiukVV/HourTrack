@@ -5,6 +5,7 @@ import type { Card, Entry } from '@/shared/types';
 import { useActiveCardStore } from '@/features/cards/useActiveCardStore';
 
 import { dayClickAction, type DayClickAction } from './dayClick';
+import { quickAddEntry } from './quickAdd';
 import { useCreateEntryMutation, useDeleteEntryMutation } from './useEntries';
 
 /**
@@ -72,22 +73,8 @@ export function useDayClickFlow(args: UseDayClickFlowArgs): UseDayClickFlowResul
     (card: Card, date: string) => {
       // S29 Task 13 — `.mutate`, not a fire-and-forget `void mutateAsync(...)`
       // that swallowed Dexie failures; the hook toasts a failure (spec 009).
-      createEntry.mutate({
-        id: crypto.randomUUID(),
-        cardId: card.id,
-        date,
-        // S16: copy the card's default start-of-day onto the new entry so
-        // the v2 schema is satisfied. The visible time picker that lets the
-        // user override per-entry lands in S16b.
-        startMinutes: card.defaultStartMinutes,
-        durationMin: card.defaultDurationMin,
-        useCustomPayment: false,
-        customPayment: null,
-        note: card.defaultNote ?? null,
-        googleEventId: null,
-        syncStatus: 'pending',
-        syncError: null,
-      });
+      const entry = quickAddEntry(card, date);
+      if (entry) createEntry.mutate(entry);
     },
     [createEntry],
   );

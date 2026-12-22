@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Card, Entry, Payment } from '@/shared/types';
-import { earningsForEntry } from '@/shared/utils';
+import { earningsForEntry, rateOn } from '@/shared/utils';
 
 import { Button } from '@/components/ui/button';
 
@@ -44,7 +44,7 @@ export function EntryPaymentControl({ entry, card, allCardEntries }: EntryPaymen
   // prop changes — passing the live row would wipe what the user typed.
   const [editing, setEditing] = useState<Payment | null>(null);
 
-  if (!card || card.rateType === 'monthly') return null;
+  if (!card || rateOn(card, entry.date).rateType === 'monthly') return null;
   if (byEntry.isError) {
     return (
       <p className="text-destructive text-xs" role="alert">
