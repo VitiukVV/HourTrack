@@ -69,6 +69,8 @@ export interface MonthLedgerRow {
   sessions: number;
   /** Total minutes worked for this card in the month. */
   totalMinutes: number;
+  /** The month's entries, in the order supplied. */
+  entries: Entry[];
   /** This card's payments for `period`, in the order supplied. */
   payments: Payment[];
 }
@@ -145,6 +147,7 @@ export function computeMonthLedger(
       received,
       sessions: monthEntries.length,
       totalMinutes,
+      entries: monthEntries,
       payments: cardPayments,
     });
   }

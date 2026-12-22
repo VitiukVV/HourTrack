@@ -57,6 +57,7 @@ function row(overrides: Partial<MonthLedgerRow> = {}): MonthLedgerRow {
     received: 0,
     sessions: 2,
     totalMinutes: 300,
+    entries: [],
     payments: [],
     ...overrides,
   };
@@ -92,6 +93,18 @@ describe('PaymentRow — status chip + mark-paid visibility', () => {
     wrap(<PaymentRow row={row()} period="2026-06" today={new Date(2026, 6, 16)} />);
     expect(screen.getByTestId('payment-row')).toHaveAttribute('data-status', 'overdue');
     expect(screen.getByTestId('payment-row-status')).toHaveTextContent('Overdue');
+  });
+});
+
+describe('PaymentRow — summary for the client (spec 024)', () => {
+  it('is offered on a paid row, but not in a month without work', async () => {
+    const user = userEvent.setup();
+    const view = wrap(<PaymentRow row={row({ received: 250 })} period={PERIOD} />);
+    await user.click(screen.getByTestId('payment-row-summary'));
+    expect(await screen.findByTestId('client-summary-dialog')).toBeInTheDocument();
+    view.unmount();
+    wrap(<PaymentRow row={row({ sessions: 0 })} period={PERIOD} />);
+    expect(screen.queryByTestId('payment-row-summary')).not.toBeInTheDocument();
   });
 });
 

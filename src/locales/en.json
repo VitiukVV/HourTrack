@@ -541,6 +541,19 @@
     "debts": {
       "title": "Debts for past months",
       "loadError": "Could not load the debts for past months."
+    },
+    "summary": {
+      "title": "Summary for the client",
+      "hint": "Check the text and change it if needed before sending.",
+      "text": "Summary text",
+      "copy": "Copy",
+      "copied": "Summary copied",
+      "share": "Share",
+      "failed": "Could not pass on the summary. Please try again.",
+      "hours": "{{value}} h",
+      "minutes": "{{value}} min",
+      "total": "Total: {{hours}} · {{amount}} €",
+      "left": "Received: {{received}} € · left to pay: {{left}} €"
     }
   },
   "reminders": {
@@ -635,7 +648,8 @@
           "«Mark received» records an amount and date; several partial payments in a month add up, and tapping the row shows the history.",
           "If a month was agreed at a different amount, tap the expected amount and enter yours — the calculated one stays visible, and «Reset to calculated» brings it back.",
           "From a row you can set a reminder to collect the money.",
-          "“Debts for past months” shows who still owes and for which months; tap a month to open it."
+          "“Debts for past months” shows who still owes and for which months; tap a month to open it.",
+          "“Summary for the client” makes a message with the month’s dates, hours and total, without the card name or notes; share or copy it."
         ]
       },
       "shopping": {
@@ -686,6 +700,13 @@
       }
     },
     "releases": {
+      "v1_18_0": {
+        "title": "Month summary for a client",
+        "items": [
+          "A row on the Payments page has a “Summary for the client” button: a ready message with the month’s dates, hours and total.",
+          "You can edit the text, then share or copy it. The card name and notes are left out."
+        ]
+      },
       "v1_17_0": {
         "title": "Debts for past months",
         "items": [

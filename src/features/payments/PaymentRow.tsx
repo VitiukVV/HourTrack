@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addDays } from 'date-fns';
-import { Bell, ChevronDown, ChevronUp } from 'lucide-react';
+import { Bell, ChevronDown, ChevronUp, Share2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { Payment } from '@/shared/types';
@@ -12,6 +12,7 @@ import { ReminderDialog, type ReminderPrefill } from '@/features/reminders/Remin
 import { getReadableTextColor } from '@/lib/ui/colors';
 import { cn } from '@/lib/utils/utils';
 
+import { ClientSummaryDialog } from './ClientSummaryDialog';
 import { ExpectedAmountDialog } from './ExpectedAmountDialog';
 import { formatEur } from './formatEur';
 import { MarkPaidDialog } from './MarkPaidDialog';
@@ -54,6 +55,7 @@ export function PaymentRow({ row, period, today }: PaymentRowProps) {
   const [editing, setEditing] = useState<Payment | null>(null);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [expectedOpen, setExpectedOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   const status = paymentStatus(row.expected, row.received);
   const overdue = isOverdue(period, status, today);
@@ -161,28 +163,45 @@ export function PaymentRow({ row, period, today }: PaymentRowProps) {
         </div>
       </div>
 
-      {status !== 'paid' && (
+      {(status !== 'paid' || row.sessions > 0) && (
         <div className="flex flex-wrap gap-2 px-3 pb-3">
-          <Button
-            type="button"
-            size="sm"
-            className="w-full sm:w-auto"
-            onClick={openCreate}
-            data-testid="payment-row-mark-paid"
-          >
-            {t('payments.row.markPaid')}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="w-full sm:w-auto"
-            onClick={() => setReminderOpen(true)}
-            data-testid="payment-row-remind"
-          >
-            <Bell className="mr-1 h-3.5 w-3.5" />
-            {t('reminders.remindAction')}
-          </Button>
+          {status !== 'paid' && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                className="w-full sm:w-auto"
+                onClick={openCreate}
+                data-testid="payment-row-mark-paid"
+              >
+                {t('payments.row.markPaid')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={() => setReminderOpen(true)}
+                data-testid="payment-row-remind"
+              >
+                <Bell className="mr-1 h-3.5 w-3.5" />
+                {t('reminders.remindAction')}
+              </Button>
+            </>
+          )}
+          {row.sessions > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-full sm:w-auto"
+              onClick={() => setSummaryOpen(true)}
+              data-testid="payment-row-summary"
+            >
+              <Share2 className="mr-1 h-3.5 w-3.5" />
+              {t('payments.summary.title')}
+            </Button>
+          )}
         </div>
       )}
 
@@ -217,6 +236,10 @@ export function PaymentRow({ row, period, today }: PaymentRowProps) {
         calculated={row.calculated}
         adjusted={row.adjusted}
       />
+
+      {summaryOpen && (
+        <ClientSummaryDialog row={row} period={period} onClose={() => setSummaryOpen(false)} />
+      )}
 
       <ReminderDialog
         open={reminderOpen}

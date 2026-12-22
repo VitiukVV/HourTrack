@@ -541,6 +541,19 @@
     "debts": {
       "title": "Deudas de meses anteriores",
       "loadError": "No se pudieron cargar las deudas de meses anteriores."
+    },
+    "summary": {
+      "title": "Resumen para el cliente",
+      "hint": "Revisa el texto y cámbialo si hace falta antes de enviarlo.",
+      "text": "Texto del resumen",
+      "copy": "Copiar",
+      "copied": "Resumen copiado",
+      "share": "Compartir",
+      "failed": "No se pudo pasar el resumen. Inténtalo de nuevo.",
+      "hours": "{{value}} h",
+      "minutes": "{{value}} min",
+      "total": "Total: {{hours}} · {{amount}} €",
+      "left": "Recibido: {{received}} € · pendiente: {{left}} €"
     }
   },
   "reminders": {
@@ -635,7 +648,8 @@
           "«Recibido» anota importe y fecha; varios pagos parciales del mes se suman, y al tocar la fila ves el historial.",
           "Si un mes se acordó por otro importe, toca el importe esperado y escribe el tuyo: el calculado sigue a la vista y «Volver al calculado» lo restablece.",
           "Desde una fila puedes crear un recordatorio para cobrar.",
-          "«Deudas de meses anteriores» muestra quién debe todavía y de qué meses; toca un mes para abrirlo."
+          "«Deudas de meses anteriores» muestra quién debe todavía y de qué meses; toca un mes para abrirlo.",
+          "«Resumen para el cliente» prepara un mensaje con las fechas, horas e importe del mes, sin el nombre de la tarjeta ni las notas; compártelo o cópialo."
         ]
       },
       "shopping": {
@@ -686,6 +700,13 @@
       }
     },
     "releases": {
+      "v1_18_0": {
+        "title": "Resumen del mes para el cliente",
+        "items": [
+          "Cada fila de la página de pagos tiene el botón «Resumen para el cliente»: un mensaje listo con las fechas, horas e importe del mes.",
+          "Puedes editar el texto y luego compartirlo o copiarlo. No incluye el nombre de la tarjeta ni las notas."
+        ]
+      },
       "v1_17_0": {
         "title": "Deudas de meses anteriores",
         "items": [

@@ -57,6 +57,7 @@ function row(overrides: Partial<MonthLedgerRow> = {}): MonthLedgerRow {
     received: 0,
     sessions: 2,
     totalMinutes: 300,
+    entries: [],
     payments: [],
     ...overrides,
   };
