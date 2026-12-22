@@ -8,6 +8,7 @@ import { isPullSuccess } from '@/features/sync/bootstrap';
 import { startSessionPull } from '@/features/sync/sessionPull';
 import { getSyncManager } from '@/features/sync/SyncManager';
 import { SYNC_UPDATE_REQUIRED } from '@/features/sync/syncErrorMessage';
+import { requestPersistentStorage } from '@/lib/utils/persistentStorage';
 
 /** Consecutive failed pulls before the user is told (the retries usually win). */
 const PULL_FAILURES_BEFORE_TOAST = 3;
@@ -35,6 +36,7 @@ export function SyncOrchestrator(): null {
 
   useEffect(() => {
     if (!signedIn) return;
+    void requestPersistentStorage();
     // Each toast at most once per session.
     let driveToastShown = false;
     let calendarToastShown = false;

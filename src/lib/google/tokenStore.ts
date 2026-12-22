@@ -31,6 +31,11 @@ export interface AuthTokens {
   email: string | null;
   name: string | null;
   picture: string | null;
+  /**
+   * Spec 022 — Google refused to renew this sign-in. The row stays, so the app
+   * keeps working on local data and queues changes, but the token is not used.
+   */
+  signInLost?: boolean;
 }
 
 const KEY = 'current' as const;
@@ -93,6 +98,7 @@ export async function setTokens(
   const next: AuthTokens = {
     ...base,
     ...patch,
+    signInLost: false,
   };
   const row: AuthTokensRow = { key: KEY, ...next };
   await db.authTokens.put(row);
@@ -120,6 +126,12 @@ export async function setUserProfile(
   const tokens = rowToTokens(next);
   emit(tokens);
   return tokens;
+}
+
+/** Google ended the sign-in: keep the session row but mark it unusable. */
+export async function markSignInLost(db: HourTrackDB = singletonDb): Promise<void> {
+  const updated = await db.authTokens.update(KEY, { signInLost: true });
+  if (updated) emit(await getTokens(db));
 }
 
 /**

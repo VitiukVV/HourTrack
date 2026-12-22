@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-rou
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { AutoBackupScheduler } from '@/features/backup/AutoBackupScheduler';
 import { SyncOrchestrator } from '@/app/providers/SyncOrchestrator';
+import { getSyncManager } from '@/features/sync/SyncManager';
 import { OnboardingProvider } from '@/features/onboarding/OnboardingProvider';
 
 import { ROUTES, type RouteConfig } from './routes';
@@ -45,9 +46,12 @@ const router = createBrowserRouter(ROUTES.map(toRouteObject));
  *      before the route tree mounts.
  *   4. RouterProvider      -- mounts the route tree last.
  */
+const exclusiveOfSync = <T,>(task: () => Promise<T>): Promise<T> =>
+  getSyncManager().runExclusive(task);
+
 export function AppRouter() {
   return (
-    <AuthProvider>
+    <AuthProvider exclusive={exclusiveOfSync}>
       <SyncOrchestrator />
       <AutoBackupScheduler />
       <OnboardingProvider>

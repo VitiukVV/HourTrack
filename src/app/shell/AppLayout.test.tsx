@@ -34,6 +34,8 @@ vi.mock('@/lib/google/gisClient', () => ({
 }));
 
 vi.mock('@/lib/google/tokenRefresh', () => ({
+  getFreshAccessToken: vi.fn(),
+  forceRenewAccessToken: vi.fn(),
   startTokenRefresh: () => () => {
     /* noop */
   },

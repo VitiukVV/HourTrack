@@ -18,6 +18,7 @@ import { syncErrorDetail } from '@/features/sync/syncErrorMessage';
 import { SyncIndicator } from './SyncIndicator';
 
 import { BackupErrorBanner } from './BackupErrorBanner';
+import { StorageStatus } from './StorageStatus';
 import { RestoreModal } from './RestoreModal';
 import { createBackup, type BackupFile } from './backupService';
 import { useBackupsList, useInvalidateBackupsList } from './useBackupsList';
@@ -153,6 +154,7 @@ export function BackupSection() {
           {status === 'authed' && <SyncIndicator />}
         </div>
         <span className="text-muted-foreground text-sm">{lastBackupLabel}</span>
+        <StorageStatus />
       </div>
 
       <div className="flex flex-col gap-2">

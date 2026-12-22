@@ -6,7 +6,7 @@ import {
   refreshAccessToken,
   silentReauth,
 } from './gisClient';
-import { clearTokens, getTokens, setTokens } from './tokenStore';
+import { getTokens, markSignInLost, setTokens } from './tokenStore';
 
 /**
  * Background token-refresh loop.
@@ -70,7 +70,8 @@ const MIN_DELAY_MS = 1000; // never sleep less than 1s — prevents tight loops
  *     is presumed intact, so keep the tokens and retry.
  *   - `auth-lost` — Google refused: interaction is required, consent was
  *     revoked, or the browser session moved to a different account. This is
- *     the ONLY outcome that ends the session.
+ *     the ONLY outcome that ends the sign-in. The app stays open on local data
+ *     and asks the user to sign in again (spec 022).
  *
  * Counting attempts instead of classifying them made a long outage
  * indistinguishable from a revoked grant: three flaky renewals in a row and
@@ -215,6 +216,8 @@ export async function performRefresh(
   // Already signed out (another tab, the profile menu). Nothing to renew and
   // nothing lost — the token store has already told the app.
   if (!current) return 'transient';
+  // Already refused: asking again would only open pop-ups (spec 022).
+  if (current.signInLost) return 'auth-lost';
 
   // Path A: refresh-token grant.
   if (current.refreshToken) {
@@ -298,7 +301,7 @@ let loopOptions: TokenRefreshOptions = {};
  * Single-flight: the loop's tick and any number of sync runs share ONE
  * `performRefresh`. A caller allowed to open the pop-up that joins a run which
  * was not, and that run fails, starts its own attempt rather than inherit a
- * `transient` it would not have got. Never clears tokens and never rejects —
+ * `transient` it would not have got. Never ends the sign-in and never rejects —
  * an unexpected error is logged and reported as `transient`; ending the
  * session stays the loop's decision.
  */
@@ -328,11 +331,12 @@ export function renewAccessToken(options: RenewOptions = {}): Promise<RefreshOut
  * `minValidityMs`. Offline, it is handed out as is without trying. When the
  * renewal does not succeed (pop-up not allowed in a hidden tab, Google
  * unreachable) it also falls back to the stored token — the request then
- * fails into the caller's normal retry path. `null` only when signed out.
+ * fails into the caller's normal retry path. `null` when signed out
+ * or when Google ended the sign-in.
  */
 export async function getFreshAccessToken(minValidityMs = FRESH_MARGIN_MS): Promise<string | null> {
   const current = await getTokens();
-  if (!current) return null;
+  if (!current || current.signInLost) return null;
   if (current.accessTokenExpiresAt - Date.now() > minValidityMs || isOffline()) {
     return current.accessToken;
   }
@@ -402,7 +406,7 @@ export function startTokenRefresh(options: TokenRefreshOptions = {}): () => void
     // renew, and no `onAuthLost` to fire: the token store already told the app.
     const current = await getTokens();
     if (stopped) return;
-    if (!current) return;
+    if (!current || current.signInLost) return;
 
     const outcome = await renewAccessToken();
     if (stopped) return;
@@ -428,7 +432,7 @@ export function startTokenRefresh(options: TokenRefreshOptions = {}): () => void
       return;
     }
 
-    await clearTokens();
+    await markSignInLost();
     options.onAuthLost?.();
   };
 
@@ -436,7 +440,7 @@ export function startTokenRefresh(options: TokenRefreshOptions = {}): () => void
     if (stopped) return;
     const current = await getTokens();
     if (stopped) return;
-    if (!current) return;
+    if (!current || current.signInLost) return;
     armIn(computeDelay(current.accessTokenExpiresAt));
   };
 

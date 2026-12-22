@@ -231,6 +231,13 @@
     "logoutError": "Logout failed. Please try again.",
     "profileMenu": {
       "openLabel": "Profile menu"
+    },
+    "otherAccount": {
+      "title": "This is a different account",
+      "body": "This device holds the data of {{owner}}, and you are signing in as {{email}}. Replace the local data with the data of {{email}}, or cancel? What is already in the Drive of {{owner}} stays there.",
+      "pending": "Changes not uploaded yet: {{number}}. Replacing deletes them. To keep them, cancel and sign in as {{owner}} first.",
+      "cancel": "Cancel sign-in",
+      "replace": "Replace data"
     }
   },
   "settings": {
@@ -255,7 +262,9 @@
     "data": {
       "title": "Data",
       "subtitle": "Manual and automatic Drive backups.",
-      "backupStatus": "Backup status"
+      "backupStatus": "Backup status",
+      "storagePersistent": "The browser keeps this device’s data permanently.",
+      "storageBestEffort": "The browser may clear this device’s data if space runs out. Sync and backups cover that."
     },
     "archive": {
       "title": "Card archive",
@@ -319,7 +328,14 @@
     "reconsentRequired": "Drive access was revoked. Sign in again to resume sync.",
     "updateRequired": "Your data was saved by a newer version of HourTrack. Update the app on this device to keep syncing. Your changes here are kept and will sync after the update.",
     "enqueueFailed": "Saved on this device, but it could not be queued for sync. Reload the app to sync it.",
-    "pullFailed": "Changes from your other devices could not be loaded. The app keeps trying; your changes here are safe on this device."
+    "pullFailed": "Changes from your other devices could not be loaded. The app keeps trying; your changes here are safe on this device.",
+    "trouble": {
+      "signInLost": "Google ended your sign-in, so sync has stopped",
+      "failing": "This device has not synced for a while",
+      "safe": "Your entries are kept on this device and will upload once Google is reachable again.",
+      "signIn": "Sign in again",
+      "retry": "Try again"
+    }
   },
   "backup": {
     "lastBackup": "Last backup: {{date}}",
@@ -648,6 +664,7 @@
         "title": "Sync and backups",
         "items": [
           "Once signed in with Google, your data syncs between devices through Google Drive; when edits clash, the latest one wins.",
+          "If your sign-in ends or sync keeps failing, a message with a button appears at the top; meanwhile entries are kept on the device.",
           "Entries appear as events in a separate HourTrack calendar in Google Calendar.",
           "«Turn off calendar» in Settings stops calendar events on all your devices; what changes meanwhile is sent when you turn it on again.",
           "Backups are made by hand or automatically at the interval you choose: Settings → Data.",
@@ -664,6 +681,15 @@
       }
     },
     "releases": {
+      "v1_16_0": {
+        "title": "Safer sign-in and sync",
+        "items": [
+          "If you sign in with another Google account, the app first asks what to do with the data on the device and never mixes the two.",
+          "When Google ends your sign-in, the app keeps working: entries are saved and «Sign in again» appears at the top.",
+          "If the device has not synced for a long time, a message at the top says so.",
+          "The app asks the browser not to clear its data; see the result in Settings → Data."
+        ]
+      },
       "v1_15_0": {
         "title": "A new rate from the date you choose",
         "items": [

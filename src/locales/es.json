@@ -231,6 +231,13 @@
     "logoutError": "No se pudo cerrar la sesión. Inténtalo de nuevo.",
     "profileMenu": {
       "openLabel": "Menú del perfil"
+    },
+    "otherAccount": {
+      "title": "Es otra cuenta",
+      "body": "Este dispositivo tiene los datos de {{owner}} y estás entrando como {{email}}. ¿Sustituir los datos locales por los de {{email}} o cancelar? Lo que ya está en el Drive de {{owner}} se queda allí.",
+      "pending": "Cambios sin subir: {{number}}. Al sustituir se borran. Para conservarlos, cancela y entra primero como {{owner}}.",
+      "cancel": "Cancelar el acceso",
+      "replace": "Sustituir los datos"
     }
   },
   "settings": {
@@ -255,7 +262,9 @@
     "data": {
       "title": "Datos",
       "subtitle": "Copias de seguridad manuales y automáticas en Drive.",
-      "backupStatus": "Estado de la copia"
+      "backupStatus": "Estado de la copia",
+      "storagePersistent": "El navegador conserva los datos de este dispositivo de forma permanente.",
+      "storageBestEffort": "El navegador puede borrar los datos de este dispositivo si falta espacio. La sincronización y las copias lo cubren."
     },
     "archive": {
       "title": "Archivo de tarjetas",
@@ -319,7 +328,14 @@
     "reconsentRequired": "Se revocó el acceso a Drive. Inicia sesión de nuevo para reanudar la sincronización.",
     "updateRequired": "Tus datos se guardaron con una versión más reciente de HourTrack. Actualiza la aplicación en este dispositivo para seguir sincronizando. Tus cambios aquí se conservan y se sincronizarán tras la actualización.",
     "enqueueFailed": "Guardado en este dispositivo, pero no se pudo poner en cola para sincronizar. Recarga la aplicación para sincronizarlo.",
-    "pullFailed": "No se pudieron cargar los cambios de tus otros dispositivos. La aplicación sigue intentándolo; tus cambios aquí están a salvo en este dispositivo."
+    "pullFailed": "No se pudieron cargar los cambios de tus otros dispositivos. La aplicación sigue intentándolo; tus cambios aquí están a salvo en este dispositivo.",
+    "trouble": {
+      "signInLost": "Google cerró tu sesión y la sincronización se detuvo",
+      "failing": "Este dispositivo lleva tiempo sin sincronizarse",
+      "safe": "Tus registros se guardan en este dispositivo y se subirán cuando se recupere la conexión con Google.",
+      "signIn": "Entrar de nuevo",
+      "retry": "Reintentar"
+    }
   },
   "backup": {
     "lastBackup": "Última copia: {{date}}",
@@ -648,6 +664,7 @@
         "title": "Sincronización y copias",
         "items": [
           "Con la sesión de Google iniciada, tus datos se sincronizan entre dispositivos por Google Drive; si hay conflicto, gana la última edición.",
+          "Si se cierra tu sesión o la sincronización falla mucho tiempo, arriba aparece un mensaje con un botón; mientras tanto los registros se guardan en el dispositivo.",
           "Los registros aparecen como eventos en un calendario HourTrack aparte en Google Calendar.",
           "«Desactivar calendario» en Ajustes detiene los eventos en todos tus dispositivos; lo que cambie mientras tanto se envía al activarlo de nuevo.",
           "Las copias de seguridad se hacen a mano o solas con el intervalo que elijas: Ajustes → Datos.",
@@ -664,6 +681,15 @@
       }
     },
     "releases": {
+      "v1_16_0": {
+        "title": "Acceso y sincronización más seguros",
+        "items": [
+          "Si entras con otra cuenta de Google, la app pregunta antes qué hacer con los datos del dispositivo y nunca los mezcla.",
+          "Cuando Google cierra tu sesión, la app sigue funcionando: los registros se guardan y arriba aparece «Entrar de nuevo».",
+          "Si el dispositivo lleva mucho sin sincronizarse, un mensaje arriba lo indica.",
+          "La app pide al navegador que no borre sus datos; el resultado está en Ajustes → Datos."
+        ]
+      },
       "v1_15_0": {
         "title": "Nueva tarifa desde la fecha que elijas",
         "items": [

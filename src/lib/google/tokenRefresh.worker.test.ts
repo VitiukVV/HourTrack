@@ -14,7 +14,7 @@ import type { AuthTokens } from './tokenStore';
 
 const h = vi.hoisted(() => ({
   tokens: null as AuthTokens | null,
-  clearTokens: vi.fn(),
+  markSignInLost: vi.fn(),
   /** Reads left to fail before the store answers again. */
   failingReads: 0,
 }));
@@ -50,9 +50,9 @@ vi.mock('./tokenStore', () => ({
     h.tokens = { ...h.tokens, ...t } as AuthTokens;
     return Promise.resolve();
   },
-  clearTokens: () => {
-    h.clearTokens();
-    h.tokens = null;
+  markSignInLost: () => {
+    h.markSignInLost();
+    if (h.tokens) h.tokens = { ...h.tokens, signInLost: true };
     return Promise.resolve();
   },
 }));
@@ -95,7 +95,7 @@ beforeEach(() => {
   setVisibility('visible');
   h.tokens = null;
   h.failingReads = 0;
-  h.clearTokens.mockReset();
+  h.markSignInLost.mockReset();
   vi.mocked(refreshAccessToken).mockReset();
   vi.mocked(silentReauth).mockReset();
 });
@@ -182,7 +182,7 @@ describe('startTokenRefresh worker loop (S31 / UR-31-7)', () => {
     // No retry budget to burn: a codeless GIS refusal under `prompt: 'none'`
     // means interaction is required, and no amount of waiting fixes that.
     await vi.advanceTimersByTimeAsync(nextRefreshDelay(Date.now() + HOUR, Date.now()));
-    expect(h.clearTokens).toHaveBeenCalledTimes(1);
+    expect(h.markSignInLost).toHaveBeenCalledTimes(1);
     expect(onAuthLost).toHaveBeenCalledTimes(1);
 
     // The loop stopped — no further attempts even after more time passes.
@@ -217,7 +217,7 @@ describe('startTokenRefresh worker loop (S31 / UR-31-7)', () => {
 
     // Hours of failures later the user is still signed in with local data.
     await vi.advanceTimersByTimeAsync(HOUR * 2);
-    expect(h.clearTokens).not.toHaveBeenCalled();
+    expect(h.markSignInLost).not.toHaveBeenCalled();
     expect(onAuthLost).not.toHaveBeenCalled();
     expect(h.tokens).not.toBeNull();
 
@@ -244,7 +244,7 @@ describe('startTokenRefresh worker loop (S31 / UR-31-7)', () => {
     await vi.advanceTimersByTimeAsync(30_000); // first retry succeeds
 
     expect(refreshAccessToken).toHaveBeenCalledTimes(2);
-    expect(h.clearTokens).not.toHaveBeenCalled();
+    expect(h.markSignInLost).not.toHaveBeenCalled();
     expect(onAuthLost).not.toHaveBeenCalled();
 
     stop();
@@ -265,7 +265,7 @@ describe('startTokenRefresh worker loop (S31 / UR-31-7)', () => {
     await vi.advanceTimersByTimeAsync(HOUR * 4);
     expect(refreshAccessToken).not.toHaveBeenCalled();
     expect(silentReauth).not.toHaveBeenCalled();
-    expect(h.clearTokens).not.toHaveBeenCalled();
+    expect(h.markSignInLost).not.toHaveBeenCalled();
     expect(onAuthLost).not.toHaveBeenCalled();
 
     // Connectivity returns → the loop resumes on the next re-check.
@@ -273,7 +273,7 @@ describe('startTokenRefresh worker loop (S31 / UR-31-7)', () => {
     mockRefreshOk();
     await vi.advanceTimersByTimeAsync(30_000);
     expect(refreshAccessToken).toHaveBeenCalledTimes(1);
-    expect(h.clearTokens).not.toHaveBeenCalled();
+    expect(h.markSignInLost).not.toHaveBeenCalled();
 
     stop();
   });

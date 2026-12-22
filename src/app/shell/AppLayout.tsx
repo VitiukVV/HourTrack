@@ -12,6 +12,7 @@ import { RemindersScheduler } from '@/features/reminders/RemindersScheduler';
 import { cn } from '@/lib/utils/utils';
 
 import { useScrollRestoration } from '@/app/routing/useScrollRestoration';
+import { SyncTroubleBanner } from './SyncTroubleBanner';
 import { useStickyChromeHeight } from './useStickyChromeHeight';
 
 interface NavItem {
@@ -101,6 +102,7 @@ export function AppLayout() {
       </div>
 
       <div className="px-4">
+        <SyncTroubleBanner />
         <DueRemindersBanner />
       </div>
 
