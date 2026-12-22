@@ -628,6 +628,7 @@
         "title": "Tarjetas de clientes",
         "items": [
           "Una tarjeta es un cliente o proyecto: nombre, color, tarifa, hora de inicio y duración por defecto, y una nota.",
+          "Para editar o archivar una tarjeta, tócala y luego toca los tres puntos junto a la fila de tarjetas. En el ordenador también puedes hacer clic derecho sobre ella.",
           "Tres tipos de tarifa: por hora (horas × tarifa), fija (un importe por registro) y mensual (un importe por cada mes con al menos un registro).",
           "La nueva tarifa se aplica desde la fecha que elijas y los registros anteriores conservan la previa; la tarjeta muestra el historial. La tarifa mensual cambia el día 1.",
           "Cambia el orden de las tarjetas arrastrándolas; elige un color del conjunto o escribe el tuyo.",
@@ -639,8 +640,9 @@
         "title": "Calendario",
         "items": [
           "Dos vistas, mes y semana; en Ajustes eliges cuál se abre primero.",
+          "Desliza el calendario a la izquierda o a la derecha para ir a otro mes o semana; «Hoy» te devuelve al actual.",
           "Toca una tarjeta para activarla: al tocar un día se añade un registro con ella, y al tocarlo otra vez se quita.",
-          "Sin tarjeta activa, al tocar un día eliges una tarjeta o creas una nueva.",
+          "Sin tarjeta activa, al tocar un día eliges una tarjeta o creas una nueva; así también puedes añadir varios registros al mismo día.",
           "Arrastra un registro a otro día; un toque deshace el traslado.",
           "La vista semanal lista los registros con el total de la semana; los pagados van marcados.",
           "El botón «Tarjetas» elige de qué tarjetas muestra registros el calendario; «Mostrar todas» lo devuelve todo. La elección dura hasta cerrar la app.",
@@ -651,9 +653,11 @@
         "title": "Registros",
         "items": [
           "Abre un registro para cambiar la fecha, la hora de inicio y fin, la duración o la nota.",
+          "Ahí mismo puedes eliminar el registro.",
           "Lo ganado en cada registro se calcula con la tarifa de la tarjeta.",
           "«Pago personalizado» fija un importe para un solo registro en lugar de la tarifa.",
-          "En tarjetas por hora y fijas puedes marcar el pago desde el propio registro con «Marcar pagado»."
+          "En tarjetas por hora y fijas puedes marcar el pago desde el propio registro con «Marcar pagado».",
+          "Si un registro no llegó a Google Calendar, muestra el motivo y el botón «Reintentar»."
         ]
       },
       "payments": {
@@ -661,7 +665,7 @@
         "items": [
           "La página Pagos muestra, mes a mes, cuánto se espera de cada cliente, cuánto se ha recibido y cuánto falta; el mes y los totales se quedan arriba al desplazarte.",
           "Cada fila está pagada, parcial o sin pagar; un mes pasado sin pagar se marca como vencido.",
-          "«Recibido» anota importe y fecha; varios pagos parciales del mes se suman, y al tocar la fila ves el historial.",
+          "«Recibido» anota importe y fecha; varios pagos parciales del mes se suman. Toca la fila para ver el historial y editar o eliminar un pago.",
           "Si un mes se acordó por otro importe, toca el importe esperado y escribe el tuyo: el calculado sigue a la vista y «Volver al calculado» lo restablece.",
           "Desde una fila puedes crear un recordatorio para cobrar.",
           "«Deudas de meses anteriores» muestra quién debe todavía y de qué meses; toca un mes para abrirlo.",
@@ -682,6 +686,7 @@
         "items": [
           "Los informes de un día, semana, mes o un periodo propio muestran el tiempo y lo ganado.",
           "La fila de tarjetas está arriba del todo: elige a quién se cuenta, y una captura desde el título «Informes» hacia abajo muestra el periodo sin los nombres de tus tarjetas.",
+          "«Mostrar archivadas» añade las tarjetas archivadas a la selección; «Restablecer» vuelve al mes actual y a todas las tarjetas.",
           "La tabla lista cada registro con fecha, horas e importe.",
           "La tarifa mensual se reparte entre los registros del mes, y el importe del mes cambiado en Pagos también cuenta aquí."
         ]
@@ -689,9 +694,9 @@
       "reminders": {
         "title": "Recordatorios",
         "items": [
-          "La campana de arriba muestra tus recordatorios; cuando llega la hora aparece un aviso en la app.",
+          "La campana de arriba muestra tus recordatorios; su botón «Recordatorio» crea uno con fecha y hora. Cuando llega la hora aparece un aviso en la app.",
           "Activa Ajustes → Notificaciones para recibir los recordatorios en el panel del teléfono mientras HourTrack está abierta o en segundo plano; «Hecho» funciona desde la notificación.",
-          "Marca un recordatorio como hecho o bórralo.",
+          "Toca un recordatorio para cambiarlo; también puedes marcarlo como hecho o borrarlo.",
           "Con la sesión de Google iniciada, el recordatorio aparece también como evento en tu calendario."
         ]
       },
@@ -702,8 +707,10 @@
           "Si se cierra tu sesión o la sincronización falla mucho tiempo, arriba aparece un mensaje con un botón; mientras tanto los registros se guardan en el dispositivo.",
           "Los registros aparecen como eventos en un calendario HourTrack aparte en Google Calendar.",
           "«Desactivar calendario» en Ajustes detiene los eventos en todos tus dispositivos; lo que cambie mientras tanto se envía al activarlo de nuevo.",
+          "«Re-sincronizar todo» en Ajustes vuelve a enviar los registros que no llegaron al calendario; «Abrir en Google Calendar» te lleva al propio calendario.",
           "Las copias de seguridad se hacen a mano o solas con el intervalo que elijas: Ajustes → Datos.",
-          "Restaura una copia desde la lista de instantáneas: los datos actuales se sustituyen tras confirmar."
+          "Restaura una copia desde la lista de instantáneas: los datos actuales se sustituyen tras confirmar.",
+          "Si entras con otra cuenta de Google, la app pregunta si quieres sustituir los datos del dispositivo; las dos cuentas nunca se mezclan."
         ]
       },
       "app": {
@@ -711,7 +718,7 @@
         "items": [
           "HourTrack se instala como app y funciona sin conexión; los cambios se sincronizan en cuanto vuelve la red.",
           "Idioma (ucraniano, inglés, español) y tema (claro, oscuro, del sistema) están en Ajustes.",
-          "Cuando sale una versión nueva, la app ofrece actualizar; lo que cambió está más abajo en esta página."
+          "Cuando sale una versión nueva, la app ofrece actualizar; también puedes hacerlo más tarde en Ajustes → Acerca de. Lo que cambió está más abajo en esta página."
         ]
       }
     },
@@ -898,7 +905,7 @@
         "items": [
           "Registra horas por cliente con cálculo automático de ingresos.",
           "Sincronización con Google Drive y Google Calendar.",
-          "Informes mensuales con exportación.",
+          "Informes mensuales con horas e ingresos.",
           "Tres idiomas de interfaz: ucraniano, inglés y español."
         ]
       }

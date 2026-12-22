@@ -627,6 +627,7 @@
         "title": "Client cards",
         "items": [
           "A card is a client or project: name, colour, rate, default start time and duration, and a note.",
+          "To edit or archive a card, tap it, then the three dots by the card row. On a computer you can also right-click the card.",
           "Three rate types: hourly (hours × rate), fixed (an amount per entry) and monthly (one amount for each month with at least one entry).",
           "A new rate starts on the date you choose and older entries keep the previous one; the card shows the rate history. A monthly rate changes on the 1st.",
           "Reorder cards by dragging; pick a colour from the set or enter your own.",
@@ -638,8 +639,9 @@
         "title": "Calendar",
         "items": [
           "Two views — month and week; choose which one opens first in Settings.",
+          "Swipe the calendar left or right to go to another month or week; «Today» brings you back.",
           "Tap a card to make it active — then tapping a day adds an entry for it, and tapping again removes it.",
-          "With no active card, tapping a day lets you pick a card or create a new one.",
+          "With no active card, tapping a day lets you pick a card or create a new one — this is also how to add several entries to one day.",
           "Drag an entry to another day; one tap undoes the move.",
           "The week view lists entries with a weekly total; paid entries are marked.",
           "The «Cards» button chooses whose entries the calendar shows; «Show all» brings everything back. The choice lasts until you close the app.",
@@ -650,9 +652,11 @@
         "title": "Entries",
         "items": [
           "Open an entry to change its date, start and end time, duration or note.",
+          "You can delete an entry there too.",
           "Each entry’s earnings are calculated from the card rate.",
           "«Custom payment» sets an amount for a single entry instead of the rate.",
-          "For hourly and fixed cards you can mark a payment right from the entry with «Mark paid»."
+          "For hourly and fixed cards you can mark a payment right from the entry with «Mark paid».",
+          "If an entry did not reach Google Calendar, it shows the reason and a «Retry sync» button."
         ]
       },
       "payments": {
@@ -660,7 +664,7 @@
         "items": [
           "The Payments page shows, month by month, how much is expected from each client, how much was received and what is still owed; the month and totals stay at the top as you scroll.",
           "Each row is paid, partial or unpaid; an unpaid past month is marked overdue.",
-          "«Mark received» records an amount and date; several partial payments in a month add up, and tapping the row shows the history.",
+          "«Mark received» records an amount and date; several partial payments in a month add up. Tap the row to see the history and edit or delete a payment.",
           "If a month was agreed at a different amount, tap the expected amount and enter yours — the calculated one stays visible, and «Reset to calculated» brings it back.",
           "From a row you can set a reminder to collect the money.",
           "“Debts for past months” shows who still owes and for which months; tap a month to open it.",
@@ -681,6 +685,7 @@
         "items": [
           "Reports for a day, week, month or a custom range show total time and earnings.",
           "The card row sits at the very top: it picks who is counted, and a screenshot from the «Reports» title down shows the period without your card names.",
+          "«Show archived» adds archived cards to the choice; «Reset» goes back to the current month and all cards.",
           "The table lists every entry with its date, hours and amount.",
           "A monthly rate is shared across the month’s entries, and a month amount changed in Payments counts here too."
         ]
@@ -688,9 +693,9 @@
       "reminders": {
         "title": "Reminders",
         "items": [
-          "The bell at the top shows your reminders; when one is due, an in-app notice appears.",
+          "The bell at the top shows your reminders; its «Reminder» button creates one with a date and time. When one is due, an in-app notice appears.",
           "Turn on Settings → Notifications to get due reminders in the phone’s notification shade while HourTrack is open or in the background; «Done» works right from the notification.",
-          "Mark a reminder done or delete it.",
+          "Tap a reminder to change it; you can also mark it done or delete it.",
           "When signed in with Google, a reminder also appears as an event in your calendar."
         ]
       },
@@ -701,8 +706,10 @@
           "If your sign-in ends or sync keeps failing, a message with a button appears at the top; meanwhile entries are kept on the device.",
           "Entries appear as events in a separate HourTrack calendar in Google Calendar.",
           "«Turn off calendar» in Settings stops calendar events on all your devices; what changes meanwhile is sent when you turn it on again.",
+          "«Re-sync all entries» in Settings sends again the entries that did not reach the calendar; «Open in Google Calendar» takes you to the calendar itself.",
           "Backups are made by hand or automatically at the interval you choose: Settings → Data.",
-          "Restore a backup from the list of snapshots — current data is replaced after you confirm."
+          "Restore a backup from the list of snapshots — current data is replaced after you confirm.",
+          "If you sign in with another Google account, the app asks whether to replace the data on the device; the two accounts are never mixed."
         ]
       },
       "app": {
@@ -710,7 +717,7 @@
         "items": [
           "HourTrack installs as an app and works offline; changes sync as soon as you are back online.",
           "Language (Ukrainian, English, Spanish) and theme (light, dark, system) are in Settings.",
-          "When a new version is out, the app offers to update; what changed is listed below on this page."
+          "When a new version is out, the app offers to update; you can also do it later in Settings → About. What changed is listed below on this page."
         ]
       }
     },
@@ -897,7 +904,7 @@
         "items": [
           "Track hours per client with automatic earnings.",
           "Sync with Google Drive and Google Calendar.",
-          "Monthly reports with export.",
+          "Monthly reports with hours and earnings.",
           "Three interface languages: Ukrainian, English and Spanish."
         ]
       }
