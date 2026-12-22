@@ -1,12 +1,14 @@
 import 'fake-indexeddb/auto';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import '@/lib/i18n/i18n';
 import i18n from '@/lib/i18n/i18n';
-import { createEntry, db } from '@/lib/db';
+import { createEntry, db, initDB, updateSettings } from '@/lib/db';
+import { SCOPE_CALENDAR_APP_CREATED } from '@/lib/google/config';
+import { setTokens } from '@/lib/google/tokenStore';
 import { getSyncManager } from '@/features/sync/SyncManager';
 import type { Entry } from '@/shared/types';
 
@@ -29,6 +31,13 @@ const add = (id: string, link: Pick<Entry, 'googleEventId' | 'syncStatus'>) =>
 beforeEach(async () => {
   await i18n.changeLanguage('en');
   await db.entries.clear();
+  await initDB(db);
+  await updateSettings(db, { calendarOff: false });
+  await setTokens({
+    accessToken: 'AT',
+    accessTokenExpiresAt: Date.now() + 3_600_000,
+    scope: SCOPE_CALENDAR_APP_CREATED,
+  });
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -49,4 +58,16 @@ it('counts entries whose event is gone and asks for them once', async () => {
     }),
   );
   expect(button).toBeDisabled();
+});
+
+it('is not offered while the calendar is off or not allowed', async () => {
+  await add('gone', { googleEventId: null, syncStatus: 'synced' });
+  render(<ReturnEventsButton cardId="c1" />);
+  await screen.findByRole('button');
+  await updateSettings(db, { calendarOff: true });
+  await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
+  await updateSettings(db, { calendarOff: false });
+  await screen.findByRole('button');
+  await setTokens({ accessToken: 'AT', accessTokenExpiresAt: 0, scope: 'drive' });
+  await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
 });

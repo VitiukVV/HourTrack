@@ -370,6 +370,18 @@ describe('WeekView — repeat last week (spec 025)', () => {
     spy.mockRestore();
   });
 
+  it('keeps an entry unticked when a sync brings in one for its day', async () => {
+    const user = userEvent.setup();
+    const card = await createCard(testDb, makeCardInput({ name: 'Raquel' }));
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-04'));
+    renderWeek();
+    await user.click(screen.getByRole('button', { name: 'Repeat last week' }));
+    await user.click(await screen.findByRole('checkbox'));
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-11'));
+    await screen.findByText('This day already has an entry');
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
   it('says when there is nothing to repeat', async () => {
     const user = userEvent.setup();
     renderWeek();

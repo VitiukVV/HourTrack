@@ -158,15 +158,19 @@ async function insertEventWithRecovery(
   }
 }
 
+/** The patch also brings the event back if it had been deleted. */
+function revived(event: CalendarEventInput): CalendarEventInput {
+  return { ...event, status: 'confirmed' };
+}
+
 /**
  * Whether an event Google does not find should be added again. Not when the
- * user removed it there by hand: only when the row's last call failed, or when
- * its link is older than the calendar, i.e. the event went down with the
- * calendar this one replaced (spec 019).
+ * user removed it there by hand: only when its link is older than the calendar,
+ * i.e. the event went down with the calendar this one replaced (spec 019).
  */
 async function shouldReplaceEvent(db: HourTrackDB, row: CalendarLink): Promise<boolean> {
   const { calendarIdStampedAt } = (await getSettings(db)) ?? {};
-  return row.syncStatus === 'error' || (row.calendarStampedAt ?? '') < (calendarIdStampedAt ?? '');
+  return (row.calendarStampedAt ?? '') < (calendarIdStampedAt ?? '');
 }
 
 /**
@@ -180,10 +184,11 @@ async function patchEventWithRecovery(
   calendarId: string,
   eventId: string,
   row: CalendarLink & { id: string },
-  payload: CalendarEventInput,
+  event: CalendarEventInput,
   opts: CalendarOpOptions & { database: HourTrackDB },
   mustExist: boolean,
 ): Promise<string> {
+  const payload = mustExist ? revived(event) : event;
   const api = { accessToken: opts.accessToken, fetchImpl: opts.fetchImpl };
   try {
     await patchEvent(calendarId, eventId, payload, api);
@@ -462,7 +467,8 @@ export async function handleBulkUpdateCardEvents(
           let googleEventId = entry.googleEventId;
           try {
             if (googleEventId === null) throw new CalendarNotFoundError(404);
-            await patchEvent(calendarId, googleEventId, payload, api);
+            const patch = recreateMissing ? revived(payload) : payload;
+            await patchEvent(calendarId, googleEventId, patch, api);
           } catch (err) {
             // The old calendar took its events with it: add them to the new one.
             if (!(err instanceof CalendarNotFoundError)) throw err;

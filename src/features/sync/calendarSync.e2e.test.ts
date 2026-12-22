@@ -717,6 +717,72 @@ describe('an event that must not get lost', () => {
     expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
   });
 
+  it('asking for events also revives one deleted by hand, whatever Google answers', async () => {
+    for (const patchesDeleted of [false, true]) {
+      calendar = new FakeCalendar();
+      drive = new FakeDrive();
+      calendar.patchesDeleted = patchesDeleted;
+      const a = await device();
+      await addCardAndEntry(a.db);
+      await a.run(created);
+      calendar.live()[0]!.status = 'cancelled';
+      await a.run({ ...bulk, payload: { recreateMissing: true } });
+      expect(calendar.live()).toHaveLength(1);
+    }
+  });
+
+  it('a restore after the calendar was replaced brings the event to the new one', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const backup = JSON.parse(JSON.stringify(await buildSnapshot(a.db))) as DriveSnapshot;
+    await updateEntry(a.db, ENTRY_ID, { durationMin: 90 });
+    await a.run(updated);
+    calendar.removeCalendar('cal-1');
+    const other = crypto.randomUUID();
+    await createEntry(a.db, { ...(await a.entry())!, id: other, googleEventId: null });
+    await a.run({ ...created, entityId: other });
+    await tick();
+    await applySnapshot(backup, a.db);
+    await a.db.syncQueue.toCollection().modify({ nextAttemptAt: 0 });
+    await a.run();
+    expect(calendar.live().map((e) => e.id)).toEqual([EVENT_ID]);
+  });
+
+  it('an event removed by hand stays removed after a failed call', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    calendar.live()[0]!.status = 'cancelled';
+    const real = calendar.fetchImpl;
+    let failed = false;
+    vi.spyOn(calendar, 'fetchImpl').mockImplementation(async (i, init) => {
+      if (!failed && init?.method === 'PATCH') {
+        failed = true;
+        return new Response('{}', { status: 503 });
+      }
+      return real(i, init);
+    });
+    await a.run(updated);
+    await a.manager.flushNow();
+    expect(failed).toBe(true);
+    expect(calendar.live()).toHaveLength(0);
+  });
+
+  it('an event removed by hand stays removed though its calendar was once replaced', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    await tick();
+    calendar.removeCalendar('cal-1');
+    await a.run(bulk);
+    expect(calendar.live()).toHaveLength(1);
+    await tick();
+    calendar.live()[0]!.status = 'cancelled';
+    await a.run(updated);
+    expect(calendar.live()).toHaveLength(0);
+  });
+
   it('an event the user removed in Google is not added again', async () => {
     const a = await device();
     await addCardAndEntry(a.db);

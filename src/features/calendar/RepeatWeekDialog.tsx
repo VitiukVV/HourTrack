@@ -33,8 +33,8 @@ export function RepeatWeekDialog({ anchorDate, onClose }: RepeatWeekDialogProps)
   const lastWeek = useEntriesInRange({ mode: 'week', anchorDate: shiftDate(anchorDate, -7) });
   const thisWeek = useEntriesInRange({ mode: 'week', anchorDate });
   const create = useCreateEntriesMutation();
-  // Entries the user switched away from their default tick.
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  // What the user ticked or unticked; it stands when a sync changes the default.
+  const [chosen, setChosen] = useState<ReadonlyMap<string, boolean>>(new Map());
 
   const candidates = useMemo(
     () =>
@@ -44,14 +44,8 @@ export function RepeatWeekDialog({ anchorDate, onClose }: RepeatWeekDialogProps)
     [lastWeek.data, thisWeek.data],
   );
   const isTicked = ({ source, taken }: { source: { id: string }; taken: boolean }) =>
-    taken === toggled.has(source.id);
+    chosen.get(source.id) ?? !taken;
   const ticked = candidates?.filter(isTicked) ?? [];
-
-  const toggle = (id: string) => {
-    const next = new Set(toggled);
-    if (!next.delete(id)) next.add(id);
-    setToggled(next);
-  };
 
   const confirm = () => {
     create.mutate(ticked.map(repeatedEntry), {
@@ -98,7 +92,7 @@ export function RepeatWeekDialog({ anchorDate, onClose }: RepeatWeekDialogProps)
                       type="checkbox"
                       className="accent-primary size-5 shrink-0"
                       checked={isTicked(candidate)}
-                      onChange={() => toggle(source.id)}
+                      onChange={(e) => setChosen(new Map(chosen).set(source.id, e.target.checked))}
                     />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">

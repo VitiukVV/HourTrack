@@ -15,7 +15,9 @@
 2. **When** they cancel, **Then** local data and the previous session stay as they were.
 3. **When** they replace, **Then** A's rows, tombstones, queue and calendar link are gone from the
    device before B's session starts; A's Drive is untouched. Language, theme and view stay.
-4. **Given** the account cannot be verified (network) and the owner is known, **Then** sign-in fails.
+4. **Given** the account cannot be verified (network), **Then** sign-in fails, and a renewed token is not
+   used. A renewal that ends after the session changed is thrown away.
+7. **When** another tab switches accounts, **Then** this one reloads.
 5. **Given** a device from before this release, **Then** the signed-in account becomes the owner. If
    it was signed out at the update, the next account does: the previous one is not known.
 6. **Given** the device holds no rows and no queued changes, **Then** the switch needs no question.

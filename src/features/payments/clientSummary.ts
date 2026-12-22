@@ -19,7 +19,7 @@ export function clientSummary(
   const hours = (minutes: number) =>
     [
       minutes >= 60 && t('payments.summary.hours', { value: Math.floor(minutes / 60) }),
-      minutes % 60 > 0 && t('payments.summary.minutes', { value: minutes % 60 }),
+      (minutes % 60 > 0 || minutes === 0) && t('payments.summary.minutes', { value: minutes % 60 }),
     ]
       .filter(Boolean)
       .join(' ');

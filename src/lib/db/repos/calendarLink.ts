@@ -4,6 +4,7 @@ import type { CalendarLink } from '@/lib/sync/calendarLink';
 
 import type { HourTrackDB } from '../schema';
 import { stampAfter } from '../mutate';
+import { getSettings } from './settings';
 
 export type CalendarLinkPatch = Partial<Omit<CalendarLink, 'calendarStampedAt'>>;
 
@@ -13,7 +14,12 @@ export type CalendarLinkPatch = Partial<Omit<CalendarLink, 'calendarStampedAt'>>
  * (see `lib/sync/calendarLink.ts`). Writes nothing when nothing changed or
  * when the row was deleted meanwhile.
  *
- * Returns whether the event id changed, i.e. other devices need to hear of it.
+ * The stamp says when the link was last known to be right, so a failed call
+ * leaves it alone, and a success renews one older than the calendar itself: a
+ * link that old means the event went down with a replaced calendar.
+ *
+ * Returns whether other devices need to hear of it: the event id changed, or
+ * the link was confirmed in a new calendar.
  */
 export async function stampCalendarLink(
   db: HourTrackDB,
@@ -22,15 +28,21 @@ export async function stampCalendarLink(
   patch: CalendarLinkPatch,
 ): Promise<boolean> {
   const table = db.table(store) as Table<CalendarLink, string>;
-  return db.transaction('rw', table, async () => {
+  return db.transaction('rw', table, db.settings, async () => {
     const row = await table.get(id);
     if (!row) return false;
     const next = { ...row, ...patch };
-    const eventIdChanged = next.googleEventId !== row.googleEventId;
-    if (!eventIdChanged && next.syncStatus === row.syncStatus && next.syncError === row.syncError) {
+    if (next.syncStatus === 'error') {
+      await table.put(next);
+      return false;
+    }
+    const { calendarIdStampedAt } = (await getSettings(db)) ?? {};
+    const outdated = (row.calendarStampedAt ?? '') < (calendarIdStampedAt ?? '');
+    const matters = next.googleEventId !== row.googleEventId || outdated;
+    if (!matters && next.syncStatus === row.syncStatus && next.syncError === row.syncError) {
       return false;
     }
     await table.put({ ...next, calendarStampedAt: stampAfter(row.calendarStampedAt) });
-    return eventIdChanged;
+    return matters;
   });
 }

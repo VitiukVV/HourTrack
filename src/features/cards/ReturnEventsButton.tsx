@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { db, getEntriesByCardId } from '@/lib/db';
+import { db, getEntriesByCardId, getSettings } from '@/lib/db';
 import { useLiveRead } from '@/lib/db/useLiveRead';
+import { SCOPE_CALENDAR_APP_CREATED } from '@/lib/google/config';
+import { getTokens } from '@/lib/google/tokenStore';
 import { reportEnqueueFailure, type SyncOp } from '@/features/sync/enqueueSync';
 import { getSyncManager } from '@/features/sync/SyncManager';
 
@@ -17,10 +19,18 @@ import { getSyncManager } from '@/features/sync/SyncManager';
 export function ReturnEventsButton({ cardId }: { cardId: string }) {
   const { t } = useTranslation();
   const [asked, setAsked] = useState(false);
-  const entries = useLiveRead(`entries:card:${cardId}`, () => getEntriesByCardId(db, cardId));
-  const missing = entries.data?.filter(
-    (entry) => entry.googleEventId === null && entry.syncStatus === 'synced',
-  ).length;
+  const missing = useLiveRead(`entries:withoutEvent:${cardId}`, async () => {
+    const [entries, settings, session] = await Promise.all([
+      getEntriesByCardId(db, cardId),
+      getSettings(db),
+      getTokens(db),
+    ]);
+    // With the calendar off or not allowed the request would only wait.
+    const hasScope = session?.scope.split(' ').includes(SCOPE_CALENDAR_APP_CREATED);
+    if (settings?.calendarOff || !hasScope) return 0;
+    return entries.filter((entry) => entry.googleEventId === null && entry.syncStatus === 'synced')
+      .length;
+  }).data;
   if (!missing) return null;
 
   const returnEvents = async () => {

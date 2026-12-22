@@ -28,6 +28,8 @@ export class FakeCalendar {
   listStatus = 200;
   listError = '';
   refuseRestore = false;
+  /** Answer a patch of a deleted event with 200, leaving it deleted, instead of 404. */
+  patchesDeleted = false;
   /** Apply the next insert but lose its answer, as a dropped connection does. */
   loseNextInsertAnswer = false;
 
@@ -85,7 +87,9 @@ export class FakeCalendar {
     }
     if (method === 'PATCH') {
       const restores = body.status === 'confirmed' && !this.refuseRestore;
-      if (event.status === 'cancelled' && !restores) return reply(404, {});
+      if (event.status === 'cancelled' && !restores) {
+        return this.patchesDeleted ? reply(200, { id: event.id }) : reply(404, {});
+      }
       event.status = 'confirmed';
       event.body = { ...event.body, ...body };
       return reply(200, { id: event.id });
