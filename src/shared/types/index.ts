@@ -4,7 +4,7 @@
 //
 // See `docs/PROJECT_PLAN.md` §7.1 for the canonical spec these types implement.
 
-export type { Card, RateType } from './card';
+export type { Card, CardRate, PastRate, RateType } from './card';
 export type { Entry, SyncStatus } from './entry';
 export type { Settings, Language, Theme, CalendarView } from './settings';
 export type { DriveSnapshot } from './snapshot';

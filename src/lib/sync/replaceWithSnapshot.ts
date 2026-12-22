@@ -24,6 +24,7 @@ const CARD_EVENT_FIELDS = [
   'hourlyRate',
   'fixedTotal',
   'monthlyTotal',
+  'previousRates',
   'isArchived',
 ] as const satisfies readonly (keyof Card)[];
 const REMINDER_EVENT_FIELDS = [

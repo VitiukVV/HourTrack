@@ -12,6 +12,8 @@ export {
   adjustedEntryShares,
   calculatedMonthTotal,
   earningsForEntry,
+  entryShare,
+  isRetainerEntry,
   monthlyEarningsForPeriod,
   monthlyEarningsPerEntry,
 } from './earnings';
@@ -23,4 +25,5 @@ export {
   eachDayInRange,
   formatLocalDate,
 } from './date-range';
+export { changeRate, rateAmount, rateOn, rateStart, sameRate } from './rates';
 export { currentPeriod, isPeriodString, shiftPeriod } from './period';

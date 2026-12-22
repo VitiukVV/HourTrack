@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import type { Card } from '@/shared/types';
+import { changeRate } from '@/shared/utils';
 
 import {
   Dialog,
@@ -11,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-import { CardForm, type CardFormDefaultValues } from './CardForm';
+import { CardForm, type CardFormDefaultValues, type RateChange } from './CardForm';
 import type { CardInputParsed } from './cardSchema';
 import { useCreateCardMutation, useUpdateCardMutation } from './useCards';
 
@@ -48,7 +49,7 @@ export function CardModal(props: CardModalProps) {
 
   const isSubmitting = create.isPending || update.isPending;
 
-  const handleSave = async (payload: CardInputParsed) => {
+  const handleSave = async (payload: CardInputParsed, rateChange?: RateChange) => {
     try {
       if (props.mode === 'create') {
         await create.mutateAsync({
@@ -82,6 +83,7 @@ export function CardModal(props: CardModalProps) {
             fixedTotal: payload.fixedTotal ?? null,
             monthlyTotal: payload.monthlyTotal ?? null,
             defaultNote: payload.defaultNote ?? null,
+            ...(rateChange && changeRate(props.card, payload, rateChange.from)),
           },
         });
       }
@@ -112,6 +114,7 @@ export function CardModal(props: CardModalProps) {
           // S21: pre-fill the monthly retainer so an edit save round-trips
           // instead of resetting to null.
           monthlyTotal: props.card.monthlyTotal,
+          previousRates: props.card.previousRates,
           defaultNote: props.card.defaultNote,
         }
       : undefined;
@@ -131,8 +134,8 @@ export function CardModal(props: CardModalProps) {
         <CardForm
           mode={props.mode}
           defaultValues={defaultValues}
-          onSave={(payload) => {
-            void handleSave(payload);
+          onSave={(payload, rateChange) => {
+            void handleSave(payload, rateChange);
           }}
           onCancel={() => props.onOpenChange(false)}
           isSubmitting={isSubmitting}

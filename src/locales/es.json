@@ -100,9 +100,21 @@
       "monthlyTotalRequired": "El total mensual es obligatorio para tarjetas mensuales",
       "monthlyTotalNotNull": "El total mensual debe estar vacío si la tarifa no es mensual",
       "noteTooLong": "La nota debe tener 500 caracteres o menos",
-      "timeOverflow": "La hora de inicio más la duración pasa de medianoche"
+      "timeOverflow": "La hora de inicio más la duración pasa de medianoche",
+      "rateFromInvalid": "Indica la fecha desde la que se aplica la nueva tarifa"
     },
-    "restoreFailed": "No se pudo restaurar esta tarjeta. Ábrela, revisa su color y su tarifa e inténtalo de nuevo."
+    "restoreFailed": "No se pudo restaurar esta tarjeta. Ábrela, revisa su color y su tarifa e inténtalo de nuevo.",
+    "rateHistory": {
+      "title": "Historial de tarifas",
+      "from": "La nueva tarifa se aplica desde",
+      "forAll": "Aplicar a todos los registros, también a los antiguos",
+      "wholeMonth": "La tarifa mensual cambia el día 1: se aplicará desde el {{date}}.",
+      "hourly": "{{amount}} EUR/h",
+      "fixed": "{{amount}} EUR por registro",
+      "monthly": "{{amount}} EUR/mes",
+      "since": "{{rate}} — desde el {{date}}",
+      "first": "{{rate}} — al principio"
+    }
   },
   "calendar": {
     "month": "Mes",
@@ -570,6 +582,7 @@
         "items": [
           "Una tarjeta es un cliente o proyecto: nombre, color, tarifa, hora de inicio y duración por defecto, y una nota.",
           "Tres tipos de tarifa: por hora (horas × tarifa), fija (un importe por registro) y mensual (un importe por cada mes con al menos un registro).",
+          "La nueva tarifa se aplica desde la fecha que elijas y los registros anteriores conservan la previa; la tarjeta muestra el historial. La tarifa mensual cambia el día 1.",
           "Cambia el orden de las tarjetas arrastrándolas; elige un color del conjunto o escribe el tuyo.",
           "Archiva la tarjeta que ya no necesites; restáurala o bórrala para siempre en Ajustes → Archivo de tarjetas."
         ]
@@ -651,6 +664,14 @@
       }
     },
     "releases": {
+      "v1_15_0": {
+        "title": "Nueva tarifa desde la fecha que elijas",
+        "items": [
+          "Al cambiar la tarifa de una tarjeta, elige desde qué día se aplica: los registros y meses anteriores conservan la tarifa previa.",
+          "La tarjeta muestra el historial de tarifas.",
+          "Si la tarifa era un error, marca «Aplicar a todos los registros, también a los antiguos»."
+        ]
+      },
       "v1_14_1": {
         "title": "La copia restaurada se mantiene",
         "items": [

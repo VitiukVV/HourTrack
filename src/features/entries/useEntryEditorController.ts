@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import type { Card, Entry } from '@/shared/types';
-import { earningsForEntry, monthlyEarningsPerEntry } from '@/shared/utils';
+import { entryShare } from '@/shared/utils';
 
 import { reportEnqueueFailure } from '@/features/sync/enqueueSync';
 import { getSyncManager } from '@/features/sync/SyncManager';
@@ -160,11 +160,7 @@ export function useEntryEditorController({
    * downstream helpers see the unsaved change (matters for the monthly
    * per-entry denominator when toggling custom-payment on/off).
    *
-   * Routing mirrors `ReportsTable` byEntry: monthly-rate cards without a
-   * custom-payment override go through `monthlyEarningsPerEntry` (so the row
-   * shows the entry's share `monthlyTotal / count(non-custom entries in this
-   * card's calendar month)`); everything else (hourly, fixed-per-entry,
-   * custom-payment override) goes through `earningsForEntry`.
+   * `entryShare` is the same figure Reports and the Day page show.
    *
    * S23 Task 25 — pre-filter `othersByCard` (every entry except this one)
    * OUTSIDE the keystroke-hot `useMemo`. The hot path now spreads the
@@ -191,10 +187,7 @@ export function useEntryEditorController({
       customPayment: watchedUseCustom ? (watchedCustom ?? 0) : null,
     };
     const replaced = [...othersByCard, projected];
-    if (card.rateType === 'monthly' && !projected.useCustomPayment) {
-      return monthlyEarningsPerEntry(projected, card, replaced);
-    }
-    return earningsForEntry(projected, card, replaced);
+    return entryShare(projected, card, replaced);
   }, [card, entry, othersByCard, watchedHours, watchedMinutes, watchedUseCustom, watchedCustom]);
 
   const onValid: SubmitHandler<EntryEditorParsed> = (parsed) => {

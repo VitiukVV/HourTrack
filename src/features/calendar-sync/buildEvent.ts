@@ -1,7 +1,7 @@
 import { addMinutes, format, parseISO, set } from 'date-fns';
 
 import type { Card, Entry } from '@/shared/types';
-import { earningsForEntry, formatDuration } from '@/shared/utils';
+import { earningsForEntry, formatDuration, rateOn } from '@/shared/utils';
 
 import { resolveCalendarColorId } from '@/lib/ui/colors';
 
@@ -86,16 +86,17 @@ function formatEndWallClock(dateLocal: string, startMinutes: number, durationMin
 
 function rateLine(entry: Entry, card: Card): string {
   if (entry.useCustomPayment) return 'Custom payment';
-  if (card.rateType === 'hourly') {
-    return `${card.hourlyRate ?? 0} EUR/h`;
+  const rate = rateOn(card, entry.date);
+  if (rate.rateType === 'hourly') {
+    return `${rate.hourlyRate ?? 0} EUR/h`;
   }
   // S21: explicit monthly branch BEFORE the fixed fallback. Without it the
   // else-clause silently mislabels monthly cards as "Fixed total: 0 EUR
   // (proportional split)" on the Google Calendar event description.
-  if (card.rateType === 'monthly') {
-    return `Monthly total: ${card.monthlyTotal ?? 0} EUR`;
+  if (rate.rateType === 'monthly') {
+    return `Monthly total: ${rate.monthlyTotal ?? 0} EUR`;
   }
-  return `Fixed total: ${card.fixedTotal ?? 0} EUR (proportional split)`;
+  return `Fixed total: ${rate.fixedTotal ?? 0} EUR (proportional split)`;
 }
 
 /** Stored as `syncError`; the UI maps it to `googleCalendar.syncErrorEntryInvalid`. */

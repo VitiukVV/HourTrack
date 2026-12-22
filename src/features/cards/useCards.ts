@@ -3,6 +3,7 @@ import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import type { Card } from '@/shared/types';
+import { sameRate } from '@/shared/utils';
 
 import i18n from '@/lib/i18n/i18n';
 import {
@@ -49,13 +50,11 @@ function enqueueCardPush(
 
 /**
  * Enqueue a bulk PATCH of every synced Calendar event belonging to the
- * card. Triggered when the card's `name` or `color` changes — both affect
- * the event title and/or colorId, so all linked events must follow.
+ * card. Triggered when the card's `name`, `color` or rate changes — the event
+ * shows all three (the title carries the amount).
  *
- * Other field changes (rate, defaultNote, defaultDurationMin) do NOT
- * change event titles/colors directly — they only affect FUTURE entries'
- * earnings rendering, so we skip the bulk PATCH in those cases to avoid
- * unnecessary Calendar API calls.
+ * Other field changes (defaultNote, defaultDurationMin) only shape FUTURE
+ * entries, so we skip the bulk PATCH to avoid unnecessary Calendar API calls.
  */
 function enqueueBulkUpdateCardEvents(cardId: string): void {
   enqueueSync(
@@ -70,7 +69,7 @@ function enqueueBulkUpdateCardEvents(cardId: string): void {
 
 /**
  * Returns true when the patch produces a real change to a field that affects
- * the rendered Calendar event (title or colorId). Today: `name` and `color`.
+ * the rendered Calendar event (title or colorId). Today: `name`, `color` and the rate.
  * If new event-relevant fields are added in the future (e.g. a per-card
  * emoji), extend this guard.
  *
@@ -86,12 +85,11 @@ function enqueueBulkUpdateCardEvents(cardId: string): void {
  * `name` field would spuriously trigger a bulk Calendar PATCH — wasting API
  * budget and racing event-content updates the user never asked for.
  */
-function patchAffectsCalendarEvents(
-  patch: { name?: string; color?: string },
-  existing: Card,
-): boolean {
+function patchAffectsCalendarEvents(patch: Partial<Card>, existing: Card): boolean {
   if ('name' in patch && patch.name !== existing.name) return true;
   if ('color' in patch && patch.color !== existing.color) return true;
+  if ('rateType' in patch && !sameRate({ ...existing, ...patch }, existing)) return true;
+  if ('previousRates' in patch) return true;
   return false;
 }
 
@@ -258,7 +256,7 @@ export function useUpdateCardMutation(): UseMutationResult<
       enqueueCardPush('update', updated.id);
       // S12/S16b: only bulk-PATCH every synced event for this card when the
       // patch produced a real change to a field that affects how events
-      // render (title from `name`, colorId from `color`). A patch that only
+      // render (`name`, `color`, the rate). A patch that only
       // changes `defaultStartMinutes` — or any other non-event-rendering
       // field — does NOT cascade. The diff against `context.previous`
       // protects against spurious cascades when the caller submits the

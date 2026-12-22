@@ -100,9 +100,21 @@
       "monthlyTotalRequired": "Monthly total is required for monthly cards",
       "monthlyTotalNotNull": "Monthly total must be empty unless the card is monthly",
       "noteTooLong": "Note must be 500 characters or fewer",
-      "timeOverflow": "Start time plus duration runs past midnight"
+      "timeOverflow": "Start time plus duration runs past midnight",
+      "rateFromInvalid": "Enter the date the new rate applies from"
     },
-    "restoreFailed": "Could not restore this card. Open it and check its colour and rate, then try again."
+    "restoreFailed": "Could not restore this card. Open it and check its colour and rate, then try again.",
+    "rateHistory": {
+      "title": "Rate history",
+      "from": "New rate applies from",
+      "forAll": "Apply to all entries, including old ones",
+      "wholeMonth": "A monthly rate changes on the 1st: it will apply from {{date}}.",
+      "hourly": "{{amount}} EUR/h",
+      "fixed": "{{amount}} EUR per entry",
+      "monthly": "{{amount}} EUR/month",
+      "since": "{{rate}} — from {{date}}",
+      "first": "{{rate}} — at first"
+    }
   },
   "calendar": {
     "month": "Month",
@@ -570,6 +582,7 @@
         "items": [
           "A card is a client or project: name, colour, rate, default start time and duration, and a note.",
           "Three rate types: hourly (hours × rate), fixed (an amount per entry) and monthly (one amount for each month with at least one entry).",
+          "A new rate starts on the date you choose and older entries keep the previous one; the card shows the rate history. A monthly rate changes on the 1st.",
           "Reorder cards by dragging; pick a colour from the set or enter your own.",
           "Archive a card you no longer need; restore or delete it for good in Settings → Card archive."
         ]
@@ -651,6 +664,14 @@
       }
     },
     "releases": {
+      "v1_15_0": {
+        "title": "A new rate from the date you choose",
+        "items": [
+          "When you change a card’s rate, choose the day it starts: older entries and months keep the previous rate.",
+          "The card shows its rate history.",
+          "If the rate was a typo, tick «Apply to all entries, including old ones»."
+        ]
+      },
       "v1_14_1": {
         "title": "Restoring a backup stays restored",
         "items": [

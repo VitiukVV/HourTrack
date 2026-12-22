@@ -1,6 +1,7 @@
 import type { Card } from '@/shared/types';
 
 import { isValidHexColor } from '@/lib/ui/colors';
+import { isIsoDateString } from '@/lib/utils/date';
 
 import type { HourTrackDB, TombstoneRow } from '../schema';
 import { nowIso } from '../mutate';
@@ -40,6 +41,7 @@ function assertCardShape(card: {
   hourlyRate: number | null;
   fixedTotal: number | null;
   monthlyTotal: number | null;
+  previousRates?: Card['previousRates'];
 }): void {
   if (!isValidHexColor(card.color)) {
     throw new Error(`Invalid card color "${card.color}": expected a #RRGGBB hex`);
@@ -47,6 +49,11 @@ function assertCardShape(card: {
   if (!Number.isFinite(card.position)) {
     throw new Error(`Invalid card position "${card.position}": expected a finite number`);
   }
+  (card.previousRates ?? []).forEach((past, i, all) => {
+    if (!isIsoDateString(past.before) || (i > 0 && past.before <= all[i - 1]!.before)) {
+      throw new Error(`Invalid previousRates: "${past.before}" is not a later date`);
+    }
+  });
   if (card.rateType === 'hourly') {
     if (card.hourlyRate == null) {
       throw new Error('hourlyRate is required when rateType is "hourly"');
@@ -190,7 +197,8 @@ export async function updateCard(
       'rateType' in patch ||
       'hourlyRate' in patch ||
       'fixedTotal' in patch ||
-      'monthlyTotal' in patch;
+      'monthlyTotal' in patch ||
+      'previousRates' in patch;
     // `position` gets its OWN narrow check rather than joining the list
     // above. A rank cannot conflict with another field, and putting it in
     // `touchesShape` made every restore assert the full shape — which closed
