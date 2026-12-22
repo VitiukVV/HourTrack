@@ -491,6 +491,14 @@ export class SyncManager {
     return run;
   }
 
+  /**
+   * Run other calendar work (the manual re-sync) under the same lock, so it never
+   * overlaps a flush in any tab. `task` must not call back into this manager.
+   */
+  runExclusive<T>(task: () => Promise<T>): Promise<T> {
+    return this.exclusive(task);
+  }
+
   /** Run `task` once every earlier lock holder, in this tab and others, has settled. */
   private exclusive<T>(task: () => Promise<T>): Promise<T> {
     const locked = () => this.acrossTabs(task);
@@ -637,6 +645,8 @@ export class SyncManager {
     const rows = await this.runnable(database, await getReadySyncQueueRows(database));
     if (rows.length === 0) {
       this.settleStatus();
+      // Another tab may have run and rescheduled this one's work, then closed.
+      await this.armRetry(database);
       return;
     }
 
@@ -714,14 +724,20 @@ export class SyncManager {
       } else {
         // Other devices need a new event id, but the push above has already gone:
         // queue another one at once (a crash must not lose it), run it below.
+        // The same goes for the id of a calendar found or created on the way.
+        const calendarId = async () => (await getSettings(database))?.hourtrackCalendarId;
+        const calendarBefore = await calendarId();
         let eventIdChanged = false;
         let pushQueued = false;
         const queuePush = async () => {
-          if (!eventIdChanged || pushQueued) return;
+          if (pushQueued || !(eventIdChanged || (await calendarId()) !== calendarBefore)) return;
           await enqueueSyncOp(database, { op: 'pushDataJson' });
           pushQueued = true;
         };
         for (const r of calendarRows) {
+          // The push above may have brought «calendar off» from another device,
+          // and the user can switch it off mid-run: the rest is held.
+          if (await this.isCalendarOff(database)) break;
           try {
             await withAuthRetry((token) =>
               this.dispatchCalendarOp(r, token, database, () => {

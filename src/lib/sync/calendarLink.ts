@@ -1,4 +1,4 @@
-import type { SyncStatus } from '@/shared/types';
+import type { Settings, SyncStatus } from '@/shared/types';
 
 /**
  * An entry's or reminder's link to its Google Calendar event. The app writes
@@ -28,9 +28,28 @@ export function withNewestLink<T extends object>(winner: T, other: T): T {
   if ((other.calendarStampedAt ?? '') <= (winner.calendarStampedAt ?? '')) return winner;
   return {
     ...winner,
-    googleEventId: other.googleEventId,
+    // A device that never learned the id says `null` too, but only an event
+    // known to be gone is stamped 'synced' without one.
+    googleEventId:
+      other.googleEventId ?? (other.syncStatus === 'synced' ? null : winner.googleEventId),
     syncStatus: other.syncStatus,
     syncError: other.syncError,
     calendarStampedAt: other.calendarStampedAt,
   };
+}
+
+type CalendarRef = Pick<Settings, 'hourtrackCalendarId' | 'calendarIdStampedAt'>;
+
+/**
+ * Which calendar this device should use: its own, unless it has none or the
+ * other side found a newer one (the old calendar was deleted and replaced). A
+ * missing id never wins (S31: it used to wipe a good one).
+ */
+export function newestCalendar(local: CalendarRef, other: CalendarRef): CalendarRef {
+  const takeOther =
+    other.hourtrackCalendarId !== null &&
+    (local.hourtrackCalendarId === null ||
+      (other.calendarIdStampedAt ?? '') > (local.calendarIdStampedAt ?? ''));
+  const { hourtrackCalendarId, calendarIdStampedAt } = takeOther ? other : local;
+  return { hourtrackCalendarId, calendarIdStampedAt };
 }

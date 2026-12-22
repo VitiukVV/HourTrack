@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ResyncModal } from '@/features/calendar-sync/ResyncModal';
 import { enqueueSync } from '@/features/sync/enqueueSync';
+import { getSyncManager } from '@/features/sync/SyncManager';
 import { db, updateSettings } from '@/lib/db';
 
 import { SettingsSection } from './SettingsSection';
@@ -113,6 +114,7 @@ export function CalendarSection() {
         open={resyncOpen}
         onOpenChange={setResyncOpen}
         mode="only-errored"
+        exclusive={(task) => getSyncManager().runExclusive(task)}
         onFinished={() => enqueueSync({ op: 'pushDataJson' }, 'CalendarSection')}
       />
 

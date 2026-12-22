@@ -24,6 +24,8 @@ export interface ResyncModalProps {
   mode?: ResyncMode;
   /** The run ended, wholly or partly: event ids may have changed and need uploading. */
   onFinished?: () => void;
+  /** Wraps the run, e.g. in the sync lock. */
+  exclusive?: <T>(task: () => Promise<T>) => Promise<T>;
 }
 
 /**
@@ -41,6 +43,7 @@ export function ResyncModal({
   onOpenChange,
   mode = 'only-errored',
   onFinished,
+  exclusive = (task) => task(),
 }: ResyncModalProps) {
   const { t } = useTranslation();
   const { tokens } = useAuth();
@@ -75,12 +78,14 @@ export function ResyncModal({
       // One fresh token for the whole run; `runResyncAll` counts per-entry
       // failures instead of throwing, so the 401 retry does not apply here.
       const summary = await withFreshToken((token) =>
-        runResyncAll({
-          accessToken: token,
-          database: db,
-          mode: modeRef.current,
-          onProgress: (done, total) => setProgress({ done, total }),
-        }),
+        exclusive(() =>
+          runResyncAll({
+            accessToken: token,
+            database: db,
+            mode: modeRef.current,
+            onProgress: (done, total) => setProgress({ done, total }),
+          }),
+        ),
       );
       setResult({
         succeeded: summary.succeeded,

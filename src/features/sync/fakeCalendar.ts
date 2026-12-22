@@ -26,6 +26,7 @@ export class FakeCalendar {
   readonly calls: string[] = [];
   /** Answer `calendarList` with this status instead of the list. */
   listStatus = 200;
+  listError = '';
   refuseRestore = false;
   /** Apply the next insert but lose its answer, as a dropped connection does. */
   loseNextInsertAnswer = false;
@@ -50,7 +51,7 @@ export class FakeCalendar {
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
 
     if (method === 'GET' && path === '/users/me/calendarList') {
-      if (this.listStatus !== 200) return reply(this.listStatus, {});
+      if (this.listStatus !== 200) return reply(this.listStatus, { error: this.listError });
       return reply(200, {
         items: [...this.calendars].map(([id, summary]) => ({ id, summary })),
       });
@@ -59,6 +60,12 @@ export class FakeCalendar {
       const id = `cal-${++this.counter}`;
       this.calendars.set(id, String(body.summary));
       return reply(200, { id, summary: body.summary });
+    }
+
+    const single = path.match(/^\/calendars\/([^/]+)$/);
+    if (method === 'GET' && single) {
+      const id = decodeURIComponent(single[1]!);
+      return this.calendars.has(id) ? reply(200, { id }) : reply(404, {});
     }
 
     const match = path.match(/^\/calendars\/([^/]+)\/events(?:\/([^/]+))?$/);

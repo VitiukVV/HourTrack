@@ -20,6 +20,8 @@ export interface Settings {
    * Null until S12 wires the create-calendar flow.
    */
   hourtrackCalendarId: string | null;
+  /** Spec 019 — ISO time this id was found or created; the newer id wins the merge. */
+  calendarIdStampedAt?: string;
   /**
    * Spec 019 — the user turned Google Calendar off. A synced preference: no
    * device calls the Calendar API while it is set; queued calendar work is

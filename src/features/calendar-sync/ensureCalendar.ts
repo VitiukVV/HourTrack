@@ -1,5 +1,10 @@
 import { db as defaultDb, getSettings, updateSettings, type HourTrackDB } from '@/lib/db';
-import { createCalendar, listCalendars } from '@/lib/google/calendar';
+import {
+  createCalendar,
+  isScopeRefusal,
+  listCalendars,
+  type CalendarListEntry,
+} from '@/lib/google/calendar';
 
 /**
  * Ensure the user has a "HourTrack" calendar and return its id.
@@ -20,8 +25,11 @@ import { createCalendar, listCalendars } from '@/lib/google/calendar';
  * Google-side): another device may already have made its replacement, so the
  * lookup still runs before a new one is created (spec 019).
  *
- * A failed lookup throws and the op retries later. Creating a calendar without
- * knowing what exists would leave the user with two.
+ * A failed lookup throws and the op retries later: creating a calendar without
+ * knowing what exists would leave the user with two. The exception is a refusal
+ * for lack of scope, which a retry cannot fix (Google's docs do not list
+ * `calendar.app.created` for this call). Then the id another device sent
+ * through Drive, already in the settings, is all there is to go by.
  */
 
 export const HOURTRACK_CALENDAR_SUMMARY = 'HourTrack' as const;
@@ -54,7 +62,7 @@ export async function ensureCalendar(opts: EnsureCalendarOptions): Promise<Ensur
     { summary: HOURTRACK_CALENDAR_SUMMARY },
     { accessToken: opts.accessToken, fetchImpl: opts.fetchImpl },
   );
-  await updateSettings(database, { hourtrackCalendarId: created.id });
+  await rememberCalendar(database, created.id);
   return { calendarId: created.id, created: true };
 }
 
@@ -69,12 +77,27 @@ export async function findCalendar(opts: EnsureCalendarOptions): Promise<string 
 
   // Under `calendar.app.created` scope this returns only calendars THIS app
   // created — safe to filter by summary.
-  const calendars = await listCalendars({
-    accessToken: opts.accessToken,
-    fetchImpl: opts.fetchImpl,
-  });
+  let calendars: CalendarListEntry[];
+  try {
+    calendars = await listCalendars({
+      accessToken: opts.accessToken,
+      fetchImpl: opts.fetchImpl,
+    });
+  } catch (err) {
+    if (!isScopeRefusal(err)) throw err;
+    console.warn('[ensureCalendar] Google does not let this app list calendars:', err);
+    return null;
+  }
   const found = calendars.find((c) => c.summary === HOURTRACK_CALENDAR_SUMMARY && c.id !== cached);
   if (!found) return null;
-  await updateSettings(database, { hourtrackCalendarId: found.id });
+  await rememberCalendar(database, found.id);
   return found.id;
+}
+
+/** Stamped, so a replacement calendar beats the old id on other devices (`lwwMerge`). */
+function rememberCalendar(database: HourTrackDB, id: string): Promise<unknown> {
+  return updateSettings(database, {
+    hourtrackCalendarId: id,
+    calendarIdStampedAt: new Date().toISOString(),
+  });
 }

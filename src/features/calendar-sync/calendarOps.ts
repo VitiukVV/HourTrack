@@ -11,6 +11,7 @@ import {
 import {
   CalendarApiError,
   CalendarNotFoundError,
+  calendarExists,
   deleteEvent,
   insertEvent,
   patchEvent,
@@ -145,6 +146,38 @@ async function insertEventWithRecovery(
 }
 
 /**
+ * Update a known event. A 404 may mean this device still points at a calendar
+ * that was deleted and replaced (spec 019): then update the event in the
+ * replacement, or add it there. Returns the event's id. Throws `CalendarNotFoundError` when only the
+ * event is gone.
+ */
+async function patchEventWithRecovery(
+  calendarId: string,
+  eventId: string,
+  rowId: string,
+  payload: CalendarEventInput,
+  opts: CalendarOpOptions,
+): Promise<string> {
+  const api = { accessToken: opts.accessToken, fetchImpl: opts.fetchImpl };
+  try {
+    await patchEvent(calendarId, eventId, payload, api);
+    return eventId;
+  } catch (err) {
+    if (!(err instanceof CalendarNotFoundError) || (await calendarExists(calendarId, api))) {
+      throw err;
+    }
+  }
+  const replacement = (await ensureCalendar({ ...opts, forceRecreate: true })).calendarId;
+  try {
+    await patchEvent(replacement, eventId, payload, api);
+    return eventId;
+  } catch (err) {
+    if (!(err instanceof CalendarNotFoundError)) throw err;
+    return (await insertOrAdopt(replacement, rowId, payload, opts)).id;
+  }
+}
+
+/**
  * Build event payload for the given entry. Returns null when the entry was
  * deleted or its card was hard-deleted — caller treats both as "skip".
  */
@@ -268,11 +301,20 @@ export async function handleUpdateCalendarEvent(
     });
 
     try {
-      await patchEvent(ensured.calendarId, entry.googleEventId, payload, {
-        accessToken: opts.accessToken,
-        fetchImpl: opts.fetchImpl,
-      });
-      await stamp(db, 'entries', entryId, { syncStatus: 'synced', syncError: null }, opts);
+      const googleEventId = await patchEventWithRecovery(
+        ensured.calendarId,
+        entry.googleEventId,
+        entryId,
+        payload,
+        { ...opts, database: db },
+      );
+      await stamp(
+        db,
+        'entries',
+        entryId,
+        { googleEventId, syncStatus: 'synced', syncError: null },
+        opts,
+      );
     } catch (err) {
       if (err instanceof CalendarNotFoundError) {
         // Event was deleted externally. Drop the stale id; the next user
@@ -320,10 +362,12 @@ export async function handleDeleteCalendarEvent(
     if (!calendarId) return;
     // CalendarNotFoundError is already mapped to a clean resolve inside
     // `deleteEvent` itself; any other error bubbles up to SyncManager retry.
-    await deleteEvent(calendarId, googleEventId, {
-      accessToken: opts.accessToken,
-      fetchImpl: opts.fetchImpl,
-    });
+    const api = { accessToken: opts.accessToken, fetchImpl: opts.fetchImpl };
+    if (await deleteEvent(calendarId, googleEventId, api)) return;
+    // Already gone — or in the calendar that replaced this one.
+    if (await calendarExists(calendarId, api)) return;
+    const replacement = await findCalendar({ ...opts, database: db, forceRecreate: true });
+    if (replacement) await deleteEvent(replacement, googleEventId, api);
   });
 }
 
@@ -400,6 +444,17 @@ export async function handleBulkUpdateCardEvents(
         fetchImpl: opts.fetchImpl,
       });
       calendarId = ensured.calendarId;
+    }
+
+    // One check for the whole card, so its events are not all reported missing
+    // when it is the calendar that was deleted (spec 019).
+    const api = { accessToken: opts.accessToken, fetchImpl: opts.fetchImpl };
+    if (!(await calendarExists(calendarId, api))) {
+      const lookup = { ...opts, database: db, forceRecreate: true };
+      calendarId =
+        mode === 'patch'
+          ? (await ensureCalendar(lookup)).calendarId
+          : ((await findCalendar(lookup)) ?? calendarId);
     }
 
     let cursor = 0;
@@ -586,11 +641,20 @@ export async function handleUpdateReminderEvent(
     });
 
     try {
-      await patchEvent(ensured.calendarId, reminder.googleEventId, payload, {
-        accessToken: opts.accessToken,
-        fetchImpl: opts.fetchImpl,
-      });
-      await stamp(db, 'reminders', reminderId, { syncStatus: 'synced', syncError: null }, opts);
+      const googleEventId = await patchEventWithRecovery(
+        ensured.calendarId,
+        reminder.googleEventId,
+        reminderId,
+        payload,
+        { ...opts, database: db },
+      );
+      await stamp(
+        db,
+        'reminders',
+        reminderId,
+        { googleEventId, syncStatus: 'synced', syncError: null },
+        opts,
+      );
     } catch (err) {
       if (err instanceof CalendarNotFoundError) {
         // Event was deleted externally. Drop the stale id; the next edit will

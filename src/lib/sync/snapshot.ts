@@ -14,7 +14,7 @@ import {
   getSettings,
   type HourTrackDB,
 } from '@/lib/db';
-import { withNewestLink } from '@/lib/sync/calendarLink';
+import { newestCalendar, withNewestLink } from '@/lib/sync/calendarLink';
 import { replaceWithSnapshot } from '@/lib/sync/replaceWithSnapshot';
 import { getOrCreateDeviceId } from '@/lib/sync/deviceId';
 import { defaultSettings } from '@/lib/db/queries';
@@ -296,9 +296,7 @@ export async function applySnapshot(
         deviceId: existingPublic.deviceId,
         driveDataFileId: existingPublic.driveDataFileId,
         driveDataEtag: existingPublic.driveDataEtag,
-        // This device's calendar if it knows one, else the snapshot's (spec 019).
-        hourtrackCalendarId:
-          existingPublic.hourtrackCalendarId ?? snapshot.settings.hourtrackCalendarId,
+        ...newestCalendar(existingPublic, snapshot.settings),
         // An old backup must not switch the calendar on or off (spec 020).
         calendarOff: mode === 'replace' ? existingPublic.calendarOff : prefs.calendarOff,
         // S13: pre-S13 snapshots predate `onboardingSeen`. If the inbound

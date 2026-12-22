@@ -223,6 +223,21 @@ describe('lwwMerge', () => {
     expect(snapshot.settings.settingsUpdatedAt).toBe('2026-05-14T09:00:00.000Z');
   });
 
+  // Spec 019: a build that predates the switch drops the field but keeps the stamp.
+  it.each([
+    ['a tie', 'T1', 'T1'],
+    ['a newer stamp', 'T1', 'T2'],
+  ])('calendarOff survives %s from a side without the field', (_name, withField, without) => {
+    const on = makeSnapshot({
+      settings: { ...makeSnapshot().settings, settingsUpdatedAt: without },
+    });
+    const off = makeSnapshot({
+      settings: { ...makeSnapshot().settings, settingsUpdatedAt: withField, calendarOff: true },
+    });
+    expect(lwwMerge(on, off).snapshot.settings.calendarOff).toBe(true);
+    expect(lwwMerge(off, on).snapshot.settings.calendarOff).toBe(true);
+  });
+
   it('S31 UR-31-5: a newer remote preference stamp does NOT null the local hourtrackCalendarId', () => {
     // Device B toggled theme (newer settingsUpdatedAt) but never had a calendar
     // id (null). If hourtrackCalendarId rode `winningPrefs`, merging B into A

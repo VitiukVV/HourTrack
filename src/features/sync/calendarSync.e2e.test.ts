@@ -315,7 +315,7 @@ describe('US2 — one entry, one event', () => {
   it('creates no calendar while the list cannot be read, then recovers', async () => {
     const a = await device();
     await addCardAndEntry(a.db);
-    calendar.listStatus = 403;
+    calendar.listStatus = 503;
     await a.run(created);
     expect(calendar.calendars.size).toBe(0);
     expect(a.manager.getStatus()).toBe('error');
@@ -323,6 +323,61 @@ describe('US2 — one entry, one event', () => {
     calendar.listStatus = 200;
     await a.manager.flushNow();
     expect(calendar.live()).toHaveLength(1);
+  });
+});
+
+describe('US2 — review findings', () => {
+  it('creates the calendar when Google never lets the app list them', async () => {
+    calendar.listStatus = 403;
+    calendar.listError = 'ACCESS_TOKEN_SCOPE_INSUFFICIENT';
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const b = await device();
+    await b.pull();
+    await updateEntry(b.db, ENTRY_ID, { durationMin: 120 });
+    await b.run(updated);
+
+    expect(calendar.calendars.size).toBe(1);
+    expect(calendar.live()).toHaveLength(1);
+  });
+
+  /** cal-1 was deleted; A moved to cal-2; B still points at cal-1. */
+  async function staleDevice() {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const b = await device();
+    await b.pull();
+    calendar.removeCalendar('cal-1');
+    await tick();
+    await updateEntry(a.db, ENTRY_ID, { durationMin: 120 });
+    await a.run(updated);
+    expect(calendar.live().map((e) => e.calendarId)).toEqual(['cal-2']);
+    return { a, b };
+  }
+
+  it('an edit from a device with the old calendar reaches the new one', async () => {
+    const { b } = await staleDevice();
+    await updateEntry(b.db, ENTRY_ID, { durationMin: 180 });
+    await b.manager.enqueue(updated);
+    await b.manager.flushNow();
+    expect(calendar.live().map((e) => e.body.summary)).toEqual(['Client | 3h 0m | 60 EUR']);
+    expect((await b.entry())?.googleEventId).toBe(EVENT_ID);
+  });
+
+  it('a delete from a device with the old calendar reaches the new one', async () => {
+    const { b } = await staleDevice();
+    await deleteEntry(b.db, ENTRY_ID);
+    await b.manager.enqueue(deleted(EVENT_ID));
+    await b.manager.flushNow();
+    expect(calendar.live()).toHaveLength(0);
+  });
+
+  it('a pull brings the new calendar to the other device', async () => {
+    const { b } = await staleDevice();
+    await b.pull();
+    expect((await getSettings(b.db))?.hourtrackCalendarId).toBe('cal-2');
   });
 });
 
@@ -352,6 +407,23 @@ describe('US3 — two tabs', () => {
 });
 
 describe('US4 — calendar turned off', () => {
+  it('a device that learns of it during its own push sends nothing', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const b = await device();
+    await b.pull();
+    await updateSettings(a.db, { calendarOff: true });
+    await a.run();
+    const before = calendar.calls.length;
+
+    await updateEntry(b.db, ENTRY_ID, { durationMin: 180 });
+    await b.run(updated);
+
+    expect(calendar.calls).toHaveLength(before);
+    expect(await b.db.syncQueue.count()).toBe(1);
+  });
+
   it('sends nothing while off and catches up once on', async () => {
     const a = await device();
     await addCardAndEntry(a.db);

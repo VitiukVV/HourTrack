@@ -148,6 +148,7 @@ const settingsSchema = z
     theme: z.enum(['system', 'light', 'dark']),
     defaultView: z.enum(['month', 'week']),
     hourtrackCalendarId: z.string().nullable(),
+    calendarIdStampedAt: z.string().optional(),
     calendarOff: z.boolean().optional(),
     autoBackupEnabled: z.boolean(),
     autoBackupIntervalDays: z.number().int().min(1).max(30),

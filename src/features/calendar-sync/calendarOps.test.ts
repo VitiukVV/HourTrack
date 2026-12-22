@@ -77,6 +77,8 @@ function makeFetch(stubs: Stub[]): { fetchImpl: typeof fetch; calls: string[] } 
   const calls: string[] = [];
   const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
+    // The calendar itself exists unless a test says otherwise.
+    if (/\/calendars\/[^/]+\?fields=id$/.test(url)) return jsonResponse(200, { id: 'cal' });
     calls.push(`${init?.method ?? 'GET'} ${url}`);
     const idx = queue.findIndex((s) => s.match(url, init));
     if (idx === -1) throw new Error(`Unexpected fetch: ${init?.method ?? 'GET'} ${url}`);
@@ -437,6 +439,9 @@ describe('handleBulkUpdateCardEvents', () => {
         patches += 1;
         return jsonResponse(200, { id: 'whatever' });
       }
+      if (input.toString().endsWith('/calendars/cal-cached?fields=id')) {
+        return jsonResponse(200, { id: 'cal-cached' });
+      }
       throw new Error(`Unexpected ${init?.method} ${input.toString()}`);
     }) as typeof fetch;
 
@@ -482,7 +487,9 @@ describe('handleBulkUpdateCardEvents', () => {
     );
     await updateSettings(db, { hourtrackCalendarId: 'cal-cached' });
 
-    const fetchImpl = (async () => new Response('', { status: 404 })) as typeof fetch;
+    const { fetchImpl } = makeFetch([
+      { match: () => true, response: () => new Response('', { status: 404 }) },
+    ]);
 
     await expect(
       handleBulkUpdateCardEvents(card.id, {

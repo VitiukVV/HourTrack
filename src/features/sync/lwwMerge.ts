@@ -10,7 +10,7 @@ import type {
   Tombstone,
 } from '@/shared/types';
 
-import { withNewestLink } from '@/lib/sync/calendarLink';
+import { newestCalendar, withNewestLink } from '@/lib/sync/calendarLink';
 import { TOMBSTONE_TTL_DAYS } from '@/lib/sync/retention';
 
 /**
@@ -113,7 +113,8 @@ function mergeSettings(local: Settings, remote: Settings): Settings {
     defaultView: winningPrefs.defaultView,
     autoBackupEnabled: winningPrefs.autoBackupEnabled,
     autoBackupIntervalDays: winningPrefs.autoBackupIntervalDays,
-    calendarOff: winningPrefs.calendarOff,
+    // Absent = a build that does not know the switch, which has no say in it.
+    calendarOff: winningPrefs.calendarOff ?? (remoteIsNewer ? local : remote).calendarOff,
     // Carry the newer preference stamp forward so the merged snapshot keeps
     // winning against still-older siblings. `laterIso` handles the missing
     // (undefined) case on either side.
@@ -131,9 +132,8 @@ function mergeSettings(local: Settings, remote: Settings): Settings {
     // so they don't bump `settingsUpdatedAt`. If it rode `winningPrefs`, a
     // theme toggle on device B (newer stamp, calendarId=null) would null
     // device A's cached id, triggering a redundant `ensureCalendar` and risking
-    // a SECOND "HourTrack" calendar. Keep ours; a device that has none takes
-    // the remote's (spec 019), so it can reach the events it learns about.
-    hourtrackCalendarId: local.hourtrackCalendarId ?? remote.hourtrackCalendarId,
+    // a SECOND "HourTrack" calendar. A null never wins; a newer id does (spec 019).
+    ...newestCalendar(local, remote),
     // Onboarding dismissal is monotonic — once `true` on either device it
     // stays `true` everywhere. OR-merge avoids the "remote snapshot pre-
     // dates dismissal" edge case where a `winningPrefs` lookup would

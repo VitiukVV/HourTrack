@@ -8,7 +8,8 @@ import type { DriveSnapshot } from '@/shared/types';
  * `(entityType, entityId, deletedAt)` of the tombstones, plus the synced
  * preferences' `settings.settingsUpdatedAt` (they merge by LWW on that stamp,
  * so a locally newer preference must count as "something to upload"), and the
- * calendar links' `calendarStampedAt` (spec 019), which merge on that stamp. LWW
+ * calendar links' `calendarStampedAt` and the calendar id's
+ * `calendarIdStampedAt` (spec 019), which merge on those stamps. LWW
  * merge is decided by exactly those fields, so two snapshots that agree on
  * them merge to the same result. The other settings fields (device-local
  * bookkeeping) and `exportedAt` (changes on every build) are ignored.
@@ -37,8 +38,12 @@ export function snapshotFingerprint(s: DriveSnapshot): string {
     id: `${t.entityType}:${t.entityId}`,
     updatedAt: t.deletedAt,
   }));
-  const preferences = s.settings.settingsUpdatedAt ?? '';
-  return [...[...stores, tombstones].map(fingerprintRows), preferences].join('\u0001');
+  const { settingsUpdatedAt = '', calendarIdStampedAt = '' } = s.settings;
+  return [
+    ...[...stores, tombstones].map(fingerprintRows),
+    settingsUpdatedAt,
+    calendarIdStampedAt,
+  ].join('\u0001');
 }
 
 function fingerprintRows(rows: Row[]): string {
