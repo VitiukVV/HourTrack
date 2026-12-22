@@ -33,6 +33,9 @@ function toRouteObject(cfg: RouteConfig): RouteObject {
 
 const router = createBrowserRouter(ROUTES.map(toRouteObject));
 
+const exclusiveOfSync = <T,>(task: () => Promise<T>): Promise<T> =>
+  getSyncManager().runExclusive(task);
+
 /**
  * Composition order matters:
  *   1. (`<QueryClientProvider>` is supplied by `App.tsx` one level up so
@@ -46,9 +49,6 @@ const router = createBrowserRouter(ROUTES.map(toRouteObject));
  *      before the route tree mounts.
  *   4. RouterProvider      -- mounts the route tree last.
  */
-const exclusiveOfSync = <T,>(task: () => Promise<T>): Promise<T> =>
-  getSyncManager().runExclusive(task);
-
 export function AppRouter() {
   return (
     <AuthProvider exclusive={exclusiveOfSync}>

@@ -51,7 +51,7 @@ import { calculatedMonthTotal } from '@/shared/utils';
  * `0.0033`-style sub-cent dust that summed across a month of fractional-rate
  * cards. This never mutates stored data; it only shapes the displayed numbers.
  */
-function roundCents(value: number): number {
+export function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
 }
 

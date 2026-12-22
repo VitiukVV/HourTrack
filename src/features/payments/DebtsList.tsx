@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { formatMonthYear } from '@/lib/i18n/calendarLocale';
 
-import { toCents } from './debts';
 import { formatEur } from './formatEur';
+import { roundCents } from './monthLedger';
 import { usePaymentsStore } from './paymentsStore';
 import { useDebts } from './usePayments';
 
@@ -25,7 +25,7 @@ export function DebtsList() {
   }
   if (!debts.data || debts.data.length === 0) return null;
 
-  const total = toCents(debts.data.reduce((sum, debt) => sum + debt.total, 0));
+  const total = roundCents(debts.data.reduce((sum, debt) => sum + debt.total, 0));
   return (
     // Keyed by month: picking one closes the list, so its rows are in view.
     <Disclosure

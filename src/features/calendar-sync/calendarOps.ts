@@ -84,6 +84,17 @@ async function withDb<T>(opts: CalendarOpOptions, fn: (db: HourTrackDB) => Promi
   return fn(opts.database ?? defaultDb);
 }
 
+type LinkPatch = Parameters<typeof stampCalendarLink>[3];
+
+/** The row matches the calendar; `null` = it has no event there. */
+function syncedWith(googleEventId: string | null): LinkPatch {
+  return { googleEventId, syncStatus: 'synced', syncError: null };
+}
+
+function failedWith(err: unknown): LinkPatch {
+  return { syncStatus: 'error', syncError: err instanceof Error ? err.message : String(err) };
+}
+
 /**
  * Record a calendar call's outcome on an entry or reminder. A row deleted
  * between the call and this stamp is skipped; its tombstone and its own delete
@@ -93,7 +104,7 @@ async function stamp(
   db: HourTrackDB,
   store: 'entries' | 'reminders',
   rowId: string,
-  patch: Parameters<typeof stampCalendarLink>[3],
+  patch: LinkPatch,
   opts: CalendarOpOptions,
 ): Promise<void> {
   if (await stampCalendarLink(db, store, rowId, patch)) opts.onEventIdChange?.();
@@ -271,20 +282,9 @@ export async function handleCreateCalendarEvent(
         ...opts,
         database: db,
       });
-      await stamp(
-        db,
-        'entries',
-        entryId,
-        {
-          googleEventId: event.id,
-          syncStatus: 'synced',
-          syncError: null,
-        },
-        opts,
-      );
+      await stamp(db, 'entries', entryId, syncedWith(event.id), opts);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      await stamp(db, 'entries', entryId, { syncStatus: 'error', syncError: msg }, opts);
+      await stamp(db, 'entries', entryId, failedWith(err), opts);
       throw err;
     }
   });
@@ -328,34 +328,17 @@ export async function handleUpdateCalendarEvent(
         { ...opts, database: db },
         mustExist,
       );
-      await stamp(
-        db,
-        'entries',
-        entryId,
-        { googleEventId, syncStatus: 'synced', syncError: null },
-        opts,
-      );
+      await stamp(db, 'entries', entryId, syncedWith(googleEventId), opts);
     } catch (err) {
       if (err instanceof CalendarNotFoundError) {
         // Event was deleted externally. Drop the stale id; the next user
         // edit will re-create. We do NOT auto-recreate here because the
         // user may have explicitly deleted the event in Google Calendar
         // — surfacing as "synced" with id=null avoids resurrecting it.
-        await stamp(
-          db,
-          'entries',
-          entryId,
-          {
-            googleEventId: null,
-            syncStatus: 'synced',
-            syncError: null,
-          },
-          opts,
-        );
+        await stamp(db, 'entries', entryId, syncedWith(null), opts);
         return;
       }
-      const msg = err instanceof Error ? err.message : String(err);
-      await stamp(db, 'entries', entryId, { syncStatus: 'error', syncError: msg }, opts);
+      await stamp(db, 'entries', entryId, failedWith(err), opts);
       throw err;
     }
   });
@@ -391,25 +374,22 @@ export async function handleDeleteCalendarEvent(
   });
 }
 
+export interface BulkOpOptions {
+  /** Spec 026 — also give an event to entries that have none. */
+  recreateMissing?: boolean;
+  /** Receives `(done, total)` after each entry. */
+  onProgress?: (done: number, total: number) => void;
+}
+
 /**
  * Bulk-PATCH every synced event belonging to a card. Used when the card's
- * name or color changes — the event title and colorId must follow.
+ * name, color or rate changes — the event shows all three.
  *
  * Iterates the card's entries with a 3-in-flight concurrency pool. Per-entry
  * errors are collected; if ANY entry fails, the handler throws the first
  * error so SyncManager retries the whole op. Successfully-patched entries
  * are already stamped `synced` so the retry is largely a no-op for them.
- *
- * The optional `onProgress` callback receives `(done, total)` after each
- * entry — wired by the future `CalendarSection` "Re-sync all entries"
- * progress modal. SyncManager-driven calls pass undefined.
  */
-export interface BulkOpOptions {
-  /** Spec 026 — also give an event to entries that have none. */
-  recreateMissing?: boolean;
-  onProgress?: (done: number, total: number) => void;
-}
-
 export async function handleBulkUpdateCardEvents(
   cardId: string,
   opts: CalendarOpOptions & BulkOpOptions,
@@ -444,17 +424,7 @@ export async function handleBulkUpdateCardEvents(
         // stored googleEventIds so a future restore-from-archive starts
         // fresh.
         for (const entry of targets) {
-          await stamp(
-            db,
-            'entries',
-            entry.id,
-            {
-              googleEventId: null,
-              syncStatus: 'synced',
-              syncError: null,
-            },
-            opts,
-          );
+          await stamp(db, 'entries', entry.id, syncedWith(null), opts);
         }
         opts.onProgress?.(targets.length, targets.length);
         return;
@@ -499,46 +469,17 @@ export async function handleBulkUpdateCardEvents(
             if (!recreateMissing && !replaced && !(await shouldReplaceEvent(db, entry))) throw err;
             googleEventId = (await insertOrAdopt(calendarId, entry.id, payload, opts)).id;
           }
-          await stamp(
-            db,
-            'entries',
-            entry.id,
-            { googleEventId, syncStatus: 'synced', syncError: null },
-            opts,
-          );
+          await stamp(db, 'entries', entry.id, syncedWith(googleEventId), opts);
         } else {
-          await deleteEvent(calendarId, entry.googleEventId!, {
-            accessToken: opts.accessToken,
-            fetchImpl: opts.fetchImpl,
-          });
+          await deleteEvent(calendarId, entry.googleEventId!, api);
           // After delete succeeds, drop the local id so restore-from-
           // archive doesn't try to patch a non-existent event.
-          await stamp(
-            db,
-            'entries',
-            entry.id,
-            {
-              googleEventId: null,
-              syncStatus: 'synced',
-              syncError: null,
-            },
-            opts,
-          );
+          await stamp(db, 'entries', entry.id, syncedWith(null), opts);
         }
       } catch (err) {
         if (err instanceof CalendarNotFoundError) {
           // Event vanished externally — drop the id but don't fail the bulk.
-          await stamp(
-            db,
-            'entries',
-            entry.id,
-            {
-              googleEventId: null,
-              syncStatus: 'synced',
-              syncError: null,
-            },
-            opts,
-          );
+          await stamp(db, 'entries', entry.id, syncedWith(null), opts);
           return;
         }
         if (err instanceof UnsyncableEntryError) {
@@ -552,8 +493,7 @@ export async function handleBulkUpdateCardEvents(
           );
           return;
         }
-        const msg = err instanceof Error ? err.message : String(err);
-        await stamp(db, 'entries', entry.id, { syncStatus: 'error', syncError: msg }, opts);
+        await stamp(db, 'entries', entry.id, failedWith(err), opts);
         if (!firstError) firstError = err;
       } finally {
         done += 1;
@@ -624,20 +564,9 @@ export async function handleCreateReminderEvent(
         ...opts,
         database: db,
       });
-      await stamp(
-        db,
-        'reminders',
-        reminderId,
-        {
-          googleEventId: event.id,
-          syncStatus: 'synced',
-          syncError: null,
-        },
-        opts,
-      );
+      await stamp(db, 'reminders', reminderId, syncedWith(event.id), opts);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      await stamp(db, 'reminders', reminderId, { syncStatus: 'error', syncError: msg }, opts);
+      await stamp(db, 'reminders', reminderId, failedWith(err), opts);
       throw err;
     }
   });
@@ -677,32 +606,15 @@ export async function handleUpdateReminderEvent(
         { ...opts, database: db },
         mustExist,
       );
-      await stamp(
-        db,
-        'reminders',
-        reminderId,
-        { googleEventId, syncStatus: 'synced', syncError: null },
-        opts,
-      );
+      await stamp(db, 'reminders', reminderId, syncedWith(googleEventId), opts);
     } catch (err) {
       if (err instanceof CalendarNotFoundError) {
         // Event was deleted externally. Drop the stale id; the next edit will
         // re-create. Do NOT auto-recreate — the user may have deleted it.
-        await stamp(
-          db,
-          'reminders',
-          reminderId,
-          {
-            googleEventId: null,
-            syncStatus: 'synced',
-            syncError: null,
-          },
-          opts,
-        );
+        await stamp(db, 'reminders', reminderId, syncedWith(null), opts);
         return;
       }
-      const msg = err instanceof Error ? err.message : String(err);
-      await stamp(db, 'reminders', reminderId, { syncStatus: 'error', syncError: msg }, opts);
+      await stamp(db, 'reminders', reminderId, failedWith(err), opts);
       throw err;
     }
   });

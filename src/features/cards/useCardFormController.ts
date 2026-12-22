@@ -149,6 +149,14 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
   const reactId = useId();
   const fieldId = (suffix: string) => `cardform-${reactId}-${suffix}`;
 
+  const savedRate = useMemo(
+    () =>
+      mode === 'edit' && defaultValues
+        ? { ...formRateOf(defaultValues), previousRates: defaultValues.previousRates }
+        : null,
+    [mode, defaultValues],
+  );
+
   /**
    * Custom resolver: collapses `hours/minutes` into `defaultDurationMin`,
    * normalises the conditional rate fields based on `rateType`, then runs the
@@ -161,30 +169,22 @@ export function useCardFormController({ mode, defaultValues, onSave }: CardFormC
    * `handleSubmit`'s `data` argument is already the validated shape — callers
    * never see the raw `FormShape` after submit succeeds.
    */
-  const savedRate = useMemo(
-    () =>
-      mode === 'edit' && defaultValues
-        ? { ...formRateOf(defaultValues), previousRates: defaultValues.previousRates }
-        : null,
-    [mode, defaultValues],
-  );
-
   const cardFormResolver: Resolver<FormShape, unknown, CardInputParsed> = useMemo(
     () => async (values) => {
       const hours = Number.isFinite(values.hours) ? values.hours : 0;
       const minutes = Number.isFinite(values.minutes) ? values.minutes : 0;
+      const rate = formRateOf(values);
       const candidate = {
         name: values.name,
         color: values.color,
         defaultDurationMin: hours * 60 + minutes,
         defaultStartMinutes: values.defaultStartMinutes,
-        ...formRateOf(values),
+        ...rate,
         defaultNote: values.defaultNote === '' ? null : values.defaultNote,
       };
 
       const result = CardInputSchema.safeParse(candidate);
-      const needsDate =
-        savedRate !== null && !values.rateForAll && !sameRate(formRateOf(values), savedRate);
+      const needsDate = savedRate !== null && !values.rateForAll && !sameRate(rate, savedRate);
       const badDate = needsDate && !isIsoDateString(values.rateFrom);
       if (result.success && !badDate) {
         return { values: result.data, errors: {} };

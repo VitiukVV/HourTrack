@@ -37,10 +37,6 @@ export type CardModalProps = CreateProps | EditProps;
 /**
  * Dialog wrapper around `CardForm` that wires submit to the appropriate
  * TanStack Query mutation (create or update) and closes the modal on success.
- *
- * `useCreateCardMutation` / `useUpdateCardMutation` invalidate `['cards']`
- * which refreshes the active-list and archived-list queries. The modal does
- * not need its own cache busting.
  */
 export function CardModal(props: CardModalProps) {
   const { t } = useTranslation();

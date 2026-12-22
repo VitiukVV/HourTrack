@@ -1,6 +1,6 @@
 import type { Card, Entry, MonthAdjustment, Payment } from '@/shared/types';
 
-import { computeMonthLedger } from './monthLedger';
+import { computeMonthLedger, roundCents } from './monthLedger';
 import { paymentStatus } from './paymentStatus';
 
 export interface CardDebt {
@@ -30,17 +30,12 @@ export function computeDebts(
   for (const period of [...periods].filter((p) => p < currentPeriod).sort()) {
     for (const row of computeMonthLedger(cards, entries, payments, period, adjustments)) {
       if (paymentStatus(row.expected, row.received) === 'paid') continue;
-      const amount = toCents(row.expected - row.received);
+      const amount = roundCents(row.expected - row.received);
       const debt = debts.get(row.card.id) ?? { card: row.card, months: [], total: 0 };
       debt.months.push({ period, amount });
-      debt.total = toCents(debt.total + amount);
+      debt.total = roundCents(debt.total + amount);
       debts.set(row.card.id, debt);
     }
   }
   return [...debts.values()].sort((a, b) => b.total - a.total);
-}
-
-/** Drops the dust that adding and subtracting floats leaves. */
-export function toCents(value: number): number {
-  return Math.round(value * 100) / 100;
 }

@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import { formatMonthYear } from '@/lib/i18n/calendarLocale';
 
 import { formatEur } from './formatEur';
-import type { MonthLedgerRow } from './monthLedger';
+import { roundCents, type MonthLedgerRow } from './monthLedger';
 import { paymentStatus } from './paymentStatus';
 
 /**
@@ -46,7 +46,7 @@ export function clientSummary(
     lines.push(
       t('payments.summary.left', {
         received: formatEur(row.received),
-        left: formatEur(Math.round((row.expected - row.received) * 100) / 100),
+        left: formatEur(roundCents(row.expected - row.received)),
       }),
     );
   }

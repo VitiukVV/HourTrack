@@ -473,7 +473,7 @@ export class SyncManager {
    */
   async flush(): Promise<void> {
     if (this.flushInFlight) return this.flushInFlight;
-    this.flushInFlight = this.exclusive(() => this.runFlush()).finally(() => {
+    this.flushInFlight = this.runExclusive(() => this.runFlush()).finally(() => {
       this.flushInFlight = null;
     });
     return this.flushInFlight;
@@ -493,7 +493,7 @@ export class SyncManager {
    */
   async pullNow({ force = false }: PullOptions = {}): Promise<PullResult> {
     if (this.pullInFlight && (this.pullInFlightForced || !force)) return this.pullInFlight;
-    const run: Promise<PullResult> = this.exclusive(() => this.runPull(force)).finally(() => {
+    const run: Promise<PullResult> = this.runExclusive(() => this.runPull(force)).finally(() => {
       if (this.pullInFlight === run) {
         this.pullInFlight = null;
         this.pullInFlightForced = false;
@@ -505,15 +505,11 @@ export class SyncManager {
   }
 
   /**
-   * Run other calendar work (the manual re-sync) under the same lock, so it never
-   * overlaps a flush in any tab. `task` must not call back into this manager.
+   * Run `task` once every earlier lock holder, in this tab and others, has
+   * settled. Public for work that must not overlap a flush: the manual re-sync,
+   * a backup, an account switch. `task` must not call back into this manager.
    */
   runExclusive<T>(task: () => Promise<T>): Promise<T> {
-    return this.exclusive(task);
-  }
-
-  /** Run `task` once every earlier lock holder, in this tab and others, has settled. */
-  private exclusive<T>(task: () => Promise<T>): Promise<T> {
     const locked = () => this.acrossTabs(task);
     const run = this.lockTail.then(locked, locked);
     this.lockTail = run.catch(() => undefined);

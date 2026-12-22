@@ -149,8 +149,6 @@ export async function getCardById(db: HourTrackDB, id: string): Promise<Card | u
  * (the UI path) the card is appended to the end of the row; supplied it is
  * honoured verbatim, which is what a Drive-snapshot restore needs.
  */
-export type CardPatch = Partial<Omit<Card, 'id' | 'createdAt'>>;
-
 export type CardCreateInput = Omit<Card, 'createdAt' | 'updatedAt' | 'position'> &
   Partial<Pick<Card, 'position'>>;
 
@@ -169,6 +167,8 @@ export async function createCard(db: HourTrackDB, input: CardCreateInput): Promi
     return card;
   });
 }
+
+export type CardPatch = Partial<Omit<Card, 'id' | 'createdAt'>>;
 
 /**
  * Apply a partial patch and stamp a fresh `updatedAt`. Throws if the card
