@@ -25,6 +25,7 @@ import {
   replaceDataOwner,
   summarizeLocalData,
   updateSettings,
+  watchDataOwner,
 } from '@/lib/db';
 
 import { AuthContext, type AuthContextValue, type AuthStatus, type AuthUser } from './authContext';
@@ -88,6 +89,17 @@ export function AuthProvider({ children, exclusive = runNow }: AuthProviderProps
     });
     return unsub;
   }, []);
+
+  // Another tab switched accounts: this one still shows the previous account's
+  // state, and an open form could save into the new one's data.
+  const switchingRef = useRef(false);
+  useEffect(
+    () =>
+      watchDataOwner(db, () => {
+        if (!switchingRef.current) window.location.reload();
+      }),
+    [],
+  );
 
   // Fetch user-info on first authed transition. The result is also cached
   // into the tokenStore row so a page reload doesn't trigger a fresh fetch.
@@ -177,24 +189,20 @@ export function AuthProvider({ children, exclusive = runNow }: AuthProviderProps
     () => async (): Promise<void> => {
       const res = await gisSignIn({ hint: accountHint });
       const owner = await getDataOwner(db);
-      const info = await getUserInfo(res.access_token).catch((err: unknown) => {
-        // Unverified, it could be someone else's account.
-        if (owner) throw err;
-        console.warn('[auth] getUserInfo failed', err);
-        return null;
-      });
+      // A failure ends the sign-in: whose data this is must never be a guess.
+      const info = await getUserInfo(res.access_token);
       const session = {
         accessToken: res.access_token,
         accessTokenExpiresAt: Date.now() + normalizeExpiresIn(res.expires_in) * 1000,
         refreshToken: res.refresh_token ?? null,
         idToken: res.id_token ?? null,
         scope: res.scope,
-        email: info?.email ?? null,
-        name: info?.name ?? null,
-        picture: info?.picture ?? null,
+        email: info.email,
+        name: info.name ?? null,
+        picture: info.picture ?? null,
       };
 
-      if (owner && info && owner.toLowerCase() !== info.email.toLowerCase()) {
+      if (owner && owner.toLowerCase() !== info.email.toLowerCase()) {
         const { isEmpty, pendingChanges } = await summarizeLocalData(db);
         const replace =
           isEmpty ||
@@ -202,9 +210,13 @@ export function AuthProvider({ children, exclusive = runNow }: AuthProviderProps
             setQuestion({ owner, email: info.email, pendingChanges, answer });
           }).finally(() => setQuestion(null)));
         if (!replace) return;
+        switchingRef.current = true;
         await exclusive(async () => {
           await replaceDataOwner(db, info.email);
           await setTokens(session);
+        }).catch((err: unknown) => {
+          switchingRef.current = false;
+          throw err;
         });
         // Stores and the sync manager still hold the other account's state.
         window.location.reload();

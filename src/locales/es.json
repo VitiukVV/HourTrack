@@ -711,6 +711,14 @@
       }
     },
     "releases": {
+      "v1_19_1": {
+        "title": "Inicio de sesión más seguro y calendario más fiable",
+        "items": [
+          "Con HourTrack abierto en varias pestañas, cambiar de cuenta surte efecto en todas a la vez y los datos de dos cuentas no se mezclan.",
+          "Si Google retiró el acceso, la app propone iniciar sesión de nuevo enseguida en lugar de abrir la ventana una y otra vez.",
+          "Los eventos de registros restaurados y de un calendario borrado ya no se pierden."
+        ]
+      },
       "v1_19_0": {
         "title": "Repetir la semana pasada",
         "items": [

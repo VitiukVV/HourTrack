@@ -1,4 +1,5 @@
 import type { Card, Entry } from '@/shared/types';
+import type { CalendarLink } from '@/lib/sync/calendarLink';
 
 import {
   db as defaultDb,
@@ -7,6 +8,7 @@ import {
   getReminderById,
   stampCalendarLink,
   type HourTrackDB,
+  getSettings,
 } from '@/lib/db';
 import {
   CalendarApiError,
@@ -146,25 +148,40 @@ async function insertEventWithRecovery(
 }
 
 /**
+ * Whether an event Google does not find should be added again. Not when the
+ * user removed it there by hand: only when the row's last call failed, or when
+ * its link is older than the calendar, i.e. the event went down with the
+ * calendar this one replaced (spec 019).
+ */
+async function shouldReplaceEvent(db: HourTrackDB, row: CalendarLink): Promise<boolean> {
+  const { calendarIdStampedAt } = (await getSettings(db)) ?? {};
+  return row.syncStatus === 'error' || (row.calendarStampedAt ?? '') < (calendarIdStampedAt ?? '');
+}
+
+/**
  * Update a known event. A 404 may mean this device still points at a calendar
  * that was deleted and replaced (spec 019): then update the event in the
  * replacement, or add it there. Returns the event's id. Throws
- * `CalendarNotFoundError` when only the event is gone.
+ * `CalendarNotFoundError` when only the event is gone — unless `mustExist`, or
+ * `shouldReplaceEvent`, says to add it again.
  */
 async function patchEventWithRecovery(
   calendarId: string,
   eventId: string,
-  rowId: string,
+  row: CalendarLink & { id: string },
   payload: CalendarEventInput,
-  opts: CalendarOpOptions,
+  opts: CalendarOpOptions & { database: HourTrackDB },
+  mustExist: boolean,
 ): Promise<string> {
   const api = { accessToken: opts.accessToken, fetchImpl: opts.fetchImpl };
   try {
     await patchEvent(calendarId, eventId, payload, api);
     return eventId;
   } catch (err) {
-    if (!(err instanceof CalendarNotFoundError) || (await calendarExists(calendarId, api))) {
-      throw err;
+    if (!(err instanceof CalendarNotFoundError)) throw err;
+    if (await calendarExists(calendarId, api)) {
+      if (!mustExist && !(await shouldReplaceEvent(opts.database, row))) throw err;
+      return (await insertOrAdopt(calendarId, row.id, payload, opts)).id;
     }
   }
   const replacement = (await ensureCalendar({ ...opts, forceRecreate: true })).calendarId;
@@ -173,7 +190,7 @@ async function patchEventWithRecovery(
     return eventId;
   } catch (err) {
     if (!(err instanceof CalendarNotFoundError)) throw err;
-    return (await insertOrAdopt(replacement, rowId, payload, opts)).id;
+    return (await insertOrAdopt(replacement, row.id, payload, opts)).id;
   }
 }
 
@@ -235,9 +252,10 @@ export async function handleCreateCalendarEvent(
     // entry already carries a `googleEventId`, an unconditional insert would
     // create a DUPLICATE event and overwrite the id, orphaning the first.
     // Delegate to the update handler (PATCH) instead — the mirror of the update
-    // handler's no-id→create fallback.
+    // handler's no-id→create fallback. `mustExist`: a create asks for an event,
+    // and the id may be a dead one another device still had (spec 020).
     if (entry.googleEventId) {
-      await handleUpdateCalendarEvent(entryId, opts);
+      await handleUpdateCalendarEvent(entryId, opts, true);
       return;
     }
     const payload = await buildEventOrStamp(db, entry, card, allCardEntries, opts);
@@ -281,6 +299,7 @@ export async function handleCreateCalendarEvent(
 export async function handleUpdateCalendarEvent(
   entryId: string,
   opts: CalendarOpOptions,
+  mustExist = false,
 ): Promise<void> {
   return withDb(opts, async (db) => {
     const inputs = await resolveEventInputs(db, entryId);
@@ -304,9 +323,10 @@ export async function handleUpdateCalendarEvent(
       const googleEventId = await patchEventWithRecovery(
         ensured.calendarId,
         entry.googleEventId,
-        entryId,
+        entry,
         payload,
         { ...opts, database: db },
+        mustExist,
       );
       await stamp(
         db,
@@ -471,7 +491,8 @@ export async function handleBulkUpdateCardEvents(
             await patchEvent(calendarId, googleEventId, payload, api);
           } catch (err) {
             // The old calendar took its events with it: add them to the new one.
-            if (!replaced || !(err instanceof CalendarNotFoundError)) throw err;
+            if (!(err instanceof CalendarNotFoundError)) throw err;
+            if (!replaced && !(await shouldReplaceEvent(db, entry))) throw err;
             googleEventId = (await insertOrAdopt(calendarId, entry.id, payload, opts)).id;
           }
           await stamp(
@@ -583,7 +604,7 @@ export async function handleCreateReminderEvent(
     // that already has a `googleEventId` PATCHes instead of inserting, so a
     // crash-retry can't produce a duplicate event. Mirrors the entry handler.
     if (reminder.googleEventId) {
-      await handleUpdateReminderEvent(reminderId, opts);
+      await handleUpdateReminderEvent(reminderId, opts, true);
       return;
     }
 
@@ -627,6 +648,7 @@ export async function handleCreateReminderEvent(
 export async function handleUpdateReminderEvent(
   reminderId: string,
   opts: CalendarOpOptions,
+  mustExist = false,
 ): Promise<void> {
   return withDb(opts, async (db) => {
     const reminder = await getReminderById(db, reminderId);
@@ -646,9 +668,10 @@ export async function handleUpdateReminderEvent(
       const googleEventId = await patchEventWithRecovery(
         ensured.calendarId,
         reminder.googleEventId,
-        reminderId,
+        reminder,
         payload,
         { ...opts, database: db },
+        mustExist,
       );
       await stamp(
         db,

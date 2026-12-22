@@ -2,7 +2,7 @@ import type { MonthAdjustment } from '@/shared/types';
 import { MONTH_ADJUSTMENT_MAX, MONTH_PERIOD_RE, monthAdjustmentId } from '@/shared/utils';
 
 import type { HourTrackDB } from '../schema';
-import { deleteWithTombstone, nowIso, stampAfter } from '../mutate';
+import { deleteWithTombstone, stampAfter } from '../mutate';
 
 /** Card name order is the caller's job; here rows sort by period, then card id. */
 function compareByPeriodThenCard(a: MonthAdjustment, b: MonthAdjustment): number {
@@ -60,16 +60,16 @@ export async function setMonthAdjustment(
   const id = monthAdjustmentId(cardId, period);
   return db.transaction('rw', db.monthAdjustments, db.tombstones, async () => {
     const existing = await db.monthAdjustments.get(id);
-    const now = nowIso();
     // The id is reused after a reset, so the reset's tombstone counts too.
     const previous = existing?.updatedAt ?? (await db.tombstones.get(id))?.deletedAt;
+    const updatedAt = stampAfter(previous);
     const row: MonthAdjustment = {
       id,
       cardId,
       period,
       amount,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: stampAfter(previous),
+      createdAt: existing?.createdAt ?? updatedAt,
+      updatedAt,
     };
     await db.monthAdjustments.put(row);
     return row;

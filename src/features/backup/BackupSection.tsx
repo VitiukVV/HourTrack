@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/utils/date';
 import { db } from '@/lib/db';
 import { isSignInLost, withFreshToken } from '@/lib/google/authorizedCall';
 import { SCOPE_DRIVE_APPDATA } from '@/lib/google/config';
+import { getSyncManager } from '@/features/sync/SyncManager';
 import { syncErrorDetail } from '@/features/sync/syncErrorMessage';
 
 import { SyncIndicator } from './SyncIndicator';
@@ -90,7 +91,10 @@ export function BackupSection() {
     setBusy(true);
     setLastBackupError(null);
     try {
-      await withFreshToken((token) => createBackup({ accessToken: token, database: db }));
+      // Under the sync lock: the account must not change between token and data.
+      await getSyncManager().runExclusive(() =>
+        withFreshToken((token) => createBackup({ accessToken: token, database: db })),
+      );
       toast.success(t('backup.backupSuccess'));
       invalidateBackups();
     } catch (err) {

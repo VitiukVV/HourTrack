@@ -46,14 +46,14 @@ vi.mock('./tokenStore', () => ({
     }
     return Promise.resolve(h.tokens);
   },
-  setTokens: (t: AuthTokens) => {
+  setRenewedTokens: (_from: AuthTokens, t: Partial<AuthTokens>) => {
     h.tokens = { ...h.tokens, ...t } as AuthTokens;
-    return Promise.resolve();
+    return Promise.resolve(true);
   },
   markSignInLost: () => {
     h.markSignInLost();
     if (h.tokens) h.tokens = { ...h.tokens, signInLost: true };
-    return Promise.resolve();
+    return Promise.resolve(true);
   },
 }));
 

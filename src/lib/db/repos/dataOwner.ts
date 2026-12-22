@@ -1,4 +1,4 @@
-import type { EntityTable } from 'dexie';
+import { liveQuery, type EntityTable } from 'dexie';
 
 import type { HourTrackDB } from '../schema';
 import { defaultSettings, getSettings } from './settings';
@@ -16,6 +16,21 @@ const owners = (db: HourTrackDB) => db.authTokens as unknown as EntityTable<Data
 
 export async function getDataOwner(db: HourTrackDB): Promise<string | null> {
   return (await owners(db).get('owner'))?.email ?? null;
+}
+
+/** Calls `onChange` when the data passes to another account, in any tab. */
+export function watchDataOwner(db: HourTrackDB, onChange: () => void): () => void {
+  let known: string | null = null;
+  const live = liveQuery(() => getDataOwner(db)).subscribe({
+    next: (owner) => {
+      if (known !== null && owner !== null && owner !== known) onChange();
+      known = owner ?? known;
+    },
+    error: (err: unknown) => {
+      console.error('[dataOwner] could not watch the data owner', err);
+    },
+  });
+  return () => live.unsubscribe();
 }
 
 /** Record the owner unless there already is one. */

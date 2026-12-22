@@ -12,7 +12,13 @@
 export { db, HourTrackDB, CARD_POSITION_SPACING } from './schema';
 export type { SettingsRow, SyncQueueRow, SyncQueueOp, TombstoneRow } from './schema';
 export type { CardCreateInput } from './queries';
-export { claimData, getDataOwner, replaceDataOwner, summarizeLocalData } from './repos/dataOwner';
+export {
+  claimData,
+  getDataOwner,
+  replaceDataOwner,
+  summarizeLocalData,
+  watchDataOwner,
+} from './repos/dataOwner';
 
 export {
   defaultSettings,

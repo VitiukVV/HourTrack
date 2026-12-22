@@ -1,9 +1,11 @@
+import 'fake-indexeddb/auto';
+
 import { render, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthContextValue } from '@/features/auth/authContext';
-import { withFreshToken } from '@/lib/google/authorizedCall';
+import { NotSignedInError } from '@/lib/google/authorizedCall';
 
 import { AutoBackupScheduler } from './AutoBackupScheduler';
 import { runAutoBackupIfDue, type AutoBackupResult } from './autoBackup';
@@ -38,7 +40,11 @@ describe('AutoBackupScheduler', () => {
   it('renews the sign-in for each run (withFreshToken), not only the context token', async () => {
     render(<AutoBackupScheduler />);
     await waitFor(() => expect(runAutoBackupIfDue).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(runAutoBackupIfDue).mock.calls[0]![0].withToken).toBe(withFreshToken);
+    const upload = vi.fn();
+    await expect(
+      vi.mocked(runAutoBackupIfDue).mock.calls[0]![0].withToken!(upload),
+    ).rejects.toBeInstanceOf(NotSignedInError);
+    expect(upload).not.toHaveBeenCalled();
   });
 
   it('tells the user when an automatic backup failed, once per session', async () => {

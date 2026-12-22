@@ -710,6 +710,14 @@
       }
     },
     "releases": {
+      "v1_19_1": {
+        "title": "Safer sign-in, more reliable calendar",
+        "items": [
+          "With HourTrack open in several tabs, switching accounts takes effect in all of them at once, and two accounts’ data never mix.",
+          "If Google withdrew access, the app offers to sign in again right away instead of opening the sign-in window over and over.",
+          "Events of restored entries and of a deleted calendar no longer get lost."
+        ]
+      },
       "v1_19_0": {
         "title": "Repeat last week",
         "items": [

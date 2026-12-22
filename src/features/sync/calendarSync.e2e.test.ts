@@ -636,3 +636,76 @@ describe('spec 021 — a new rate reaches the calendar', () => {
     expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
   });
 });
+
+describe('an event that must not get lost', () => {
+  const bulk: Op = { op: 'bulkUpdateCardEvents', entityType: 'card', entityId: 'card-1' };
+  it('a card update after another op replaced the calendar keeps its events', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    calendar.removeCalendar('cal-1');
+    const x = crypto.randomUUID();
+    await createEntry(a.db, {
+      ...(await a.entry())!,
+      id: x,
+      googleEventId: null,
+      syncStatus: 'pending',
+    });
+    await a.run({ ...created, entityId: x }, bulk);
+    expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
+    expect(calendar.live()).toHaveLength(2);
+  });
+  it('a card update into a new calendar survives a failed insert', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    calendar.removeCalendar('cal-1');
+    const real = calendar.fetchImpl;
+    let failed = false;
+    vi.spyOn(calendar, 'fetchImpl').mockImplementation(async (i, init) => {
+      if (!failed && init?.method === 'POST' && String(i).includes('/events')) {
+        failed = true;
+        return new Response('{}', { status: 503 });
+      }
+      return real(i, init);
+    });
+    await a.run(bulk);
+    await a.manager.flushNow();
+    expect(failed).toBe(true);
+    expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
+    expect(calendar.live()).toHaveLength(1);
+  });
+  it('a restored entry gets its event though another device still had the dead id', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const backup = JSON.parse(JSON.stringify(await buildSnapshot(a.db))) as DriveSnapshot;
+    const b = await device();
+    await b.pull();
+    await tick();
+    await deleteEntry(a.db, ENTRY_ID);
+    await a.run(deleted(EVENT_ID));
+    expect(calendar.live()).toHaveLength(0);
+    await tick();
+    await a.pull();
+    await applySnapshot(backup, a.db);
+    await a.run(); // the push only: calendar ops wait 5 s
+    await b.pull();
+    await updateCard(b.db, 'card-1', { defaultNote: 'n' });
+    await b.run();
+    await a.db.syncQueue.toCollection().modify({ nextAttemptAt: 0 });
+    await a.run();
+    expect(calendar.live().map((e) => e.id)).toEqual([EVENT_ID]);
+    expect((await a.entry())?.googleEventId).toBe(EVENT_ID);
+  });
+
+  it('an event the user removed in Google is not added again', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    calendar.live()[0]!.status = 'cancelled';
+    await a.run(bulk);
+    expect(calendar.live()).toHaveLength(0);
+    expect(await a.entry()).toMatchObject({ googleEventId: null, syncStatus: 'synced' });
+  });
+});

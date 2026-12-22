@@ -19,7 +19,7 @@ describe('a lost sign-in', () => {
 
   it('hands out no token and opens no pop-up', async () => {
     await setTokens(session);
-    await markSignInLost();
+    await markSignInLost('AT');
     expect((await getTokens())?.signInLost).toBe(true);
     expect(await getFreshAccessToken()).toBeNull();
     expect(await forceRenewAccessToken()).toBeNull();
@@ -28,13 +28,13 @@ describe('a lost sign-in', () => {
 
   it('ends with the next sign-in', async () => {
     await setTokens(session);
-    await markSignInLost();
+    await markSignInLost('AT');
     await setTokens({ ...session, accessToken: 'AT2' });
     expect(await getFreshAccessToken()).toBe('AT2');
   });
 
   it('does nothing when signed out', async () => {
-    await markSignInLost();
+    await markSignInLost('AT');
     expect(await getTokens()).toBeNull();
   });
 });

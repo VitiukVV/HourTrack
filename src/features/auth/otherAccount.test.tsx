@@ -21,6 +21,7 @@ import {
   getDataOwner,
   getSettings,
   initDB,
+  replaceDataOwner,
   updateSettings,
   enqueueSyncOp,
 } from '@/lib/db';
@@ -161,5 +162,21 @@ describe('signing in with another account', () => {
     await waitFor(async () => expect(await getDataOwner(db)).toBe('b@example.com'));
     expect((await getTokens())?.email).toBe('b@example.com');
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('whose data this is, when it cannot be told', () => {
+  it('an account that cannot be verified is not signed in, owner known or not', async () => {
+    vi.mocked(getUserInfo).mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(auth.signIn()).rejects.toThrow('Failed to fetch');
+    expect(await getTokens()).toBeNull();
+  });
+
+  it('a switch made in another tab reloads this one', async () => {
+    await claimData(db, 'a@example.com');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reload).not.toHaveBeenCalled();
+    await replaceDataOwner(db, 'b@example.com');
+    await waitFor(() => expect(reload).toHaveBeenCalled());
   });
 });

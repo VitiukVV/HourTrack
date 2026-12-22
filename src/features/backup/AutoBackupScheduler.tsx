@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useAuth } from '@/features/auth/authContext';
+import { getSyncManager } from '@/features/sync/SyncManager';
 import { withFreshToken } from '@/lib/google/authorizedCall';
 
 import { runAutoBackupIfDue } from './autoBackup';
@@ -65,7 +66,8 @@ export function AutoBackupScheduler() {
       const p = runAutoBackupIfDue({
         accessToken,
         grantedScopes,
-        withToken: withFreshToken,
+        // Under the sync lock: the account must not change between token and data.
+        withToken: (upload) => getSyncManager().runExclusive(() => withFreshToken(upload)),
       })
         .then((result) => {
           if (result.outcome !== 'failed' || failureToastShownRef.current) return;

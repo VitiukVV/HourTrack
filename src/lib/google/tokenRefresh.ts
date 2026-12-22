@@ -6,7 +6,7 @@ import {
   refreshAccessToken,
   silentReauth,
 } from './gisClient';
-import { getTokens, markSignInLost, setTokens } from './tokenStore';
+import { getTokens, markSignInLost, setRenewedTokens, type AuthTokens } from './tokenStore';
 
 /**
  * Background token-refresh loop.
@@ -223,7 +223,7 @@ export async function performRefresh(
   if (current.refreshToken) {
     try {
       const res = await refreshAccessToken(current.refreshToken);
-      await setTokens({
+      const stored = await setRenewedTokens(current, {
         accessToken: res.access_token,
         accessTokenExpiresAt: Date.now() + normalizeExpiresIn(res.expires_in) * 1000,
         // Some Google responses omit refresh_token on subsequent refreshes;
@@ -232,6 +232,7 @@ export async function performRefresh(
         idToken: res.id_token ?? current.idToken,
         scope: res.scope || current.scope,
       });
+      if (!stored) return 'transient';
       reportScope(res.scope || current.scope, options);
       return 'refreshed';
     } catch (err) {
@@ -251,7 +252,7 @@ export async function performRefresh(
   } catch (err) {
     const outcome = classifyRefreshError(err);
     console.warn('[tokenRefresh] silent re-auth failed —', outcome, err);
-    return outcome;
+    return outcome === 'auth-lost' ? endSignIn(current) : outcome;
   }
 
   // ACCOUNT SWITCH — `hint` is a preference, not a constraint: if the browser's
@@ -260,29 +261,36 @@ export async function performRefresh(
   // silently point Drive sync at a stranger's App Folder, so treat it as auth
   // loss and make the user sign in deliberately.
   if (current.email) {
-    let renewedEmail: string | null = null;
+    let renewedEmail: string;
     try {
-      renewedEmail = (await getUserInfo(res.access_token)).email ?? null;
+      renewedEmail = (await getUserInfo(res.access_token)).email;
     } catch (err) {
-      // Couldn't verify — a network problem, not evidence of a switch. The
-      // token was requested with `hint`, so keep it and move on.
+      // A network problem, not evidence of a switch — but an unverified token
+      // is not worth another account's Drive. Try again later.
       console.warn('[tokenRefresh] could not verify the renewed account', err);
+      return 'transient';
     }
-    if (renewedEmail !== null && renewedEmail !== current.email) {
+    if (renewedEmail.toLowerCase() !== current.email.toLowerCase()) {
       console.warn('[tokenRefresh] silent re-auth returned a different account');
-      return 'auth-lost';
+      return endSignIn(current);
     }
   }
 
-  await setTokens({
+  const stored = await setRenewedTokens(current, {
     accessToken: res.access_token,
     accessTokenExpiresAt: Date.now() + normalizeExpiresIn(res.expires_in) * 1000,
     refreshToken: current.refreshToken,
     idToken: current.idToken,
     scope: res.scope || current.scope,
   });
+  if (!stored) return 'transient';
   reportScope(res.scope || current.scope, options);
   return 'refreshed';
+}
+
+/** Google refused `session`. If another one has replaced it, that one stands. */
+async function endSignIn(session: AuthTokens): Promise<RefreshOutcome> {
+  return (await markSignInLost(session.accessToken)) ? 'auth-lost' : 'transient';
 }
 
 /** How long a token must stay valid for `getFreshAccessToken` to hand it out as is. */
@@ -301,9 +309,9 @@ let loopOptions: TokenRefreshOptions = {};
  * Single-flight: the loop's tick and any number of sync runs share ONE
  * `performRefresh`. A caller allowed to open the pop-up that joins a run which
  * was not, and that run fails, starts its own attempt rather than inherit a
- * `transient` it would not have got. Never ends the sign-in and never rejects —
- * an unexpected error is logged and reported as `transient`; ending the
- * session stays the loop's decision.
+ * `transient` it would not have got. Never rejects — an unexpected error is
+ * logged and reported as `transient`. A refusal marks the sign-in lost, so the
+ * next sync does not open the pop-up again.
  */
 export function renewAccessToken(options: RenewOptions = {}): Promise<RefreshOutcome> {
   const allowsPopup = options.allowSilentReauth !== false;
@@ -340,9 +348,10 @@ export async function getFreshAccessToken(minValidityMs = FRESH_MARGIN_MS): Prom
   if (current.accessTokenExpiresAt - Date.now() > minValidityMs || isOffline()) {
     return current.accessToken;
   }
-  const outcome = await renewAccessToken({ allowSilentReauth: isVisible() });
-  if (outcome !== 'refreshed') return current.accessToken;
-  return (await getTokens())?.accessToken ?? null;
+  await renewAccessToken({ allowSilentReauth: isVisible() });
+  // Read again whatever the outcome: the session may have changed meanwhile.
+  const latest = await getTokens();
+  return latest && !latest.signInLost ? latest.accessToken : null;
 }
 
 /**
@@ -368,6 +377,8 @@ export function startTokenRefresh(options: TokenRefreshOptions = {}): () => void
   let stopped = false;
   /** Consecutive transient failures — drives the backoff, never a sign-out. */
   let failures = 0;
+  /** The access token the pending tick is meant to renew. */
+  let scheduledFor: string | null = null;
 
   const computeDelay = options.computeDelay ?? ((expiresAt: number) => nextRefreshDelay(expiresAt));
 
@@ -407,6 +418,11 @@ export function startTokenRefresh(options: TokenRefreshOptions = {}): () => void
     const current = await getTokens();
     if (stopped) return;
     if (!current || current.signInLost) return;
+    // Renewed on demand or by another tab since this tick was set.
+    if (current.accessToken !== scheduledFor) {
+      await schedule();
+      return;
+    }
 
     const outcome = await renewAccessToken();
     if (stopped) return;
@@ -432,7 +448,6 @@ export function startTokenRefresh(options: TokenRefreshOptions = {}): () => void
       return;
     }
 
-    await markSignInLost();
     options.onAuthLost?.();
   };
 
@@ -441,6 +456,7 @@ export function startTokenRefresh(options: TokenRefreshOptions = {}): () => void
     const current = await getTokens();
     if (stopped) return;
     if (!current || current.signInLost) return;
+    scheduledFor = current.accessToken;
     armIn(computeDelay(current.accessTokenExpiresAt));
   };
 

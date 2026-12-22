@@ -153,9 +153,7 @@ describe('tokenStore.subscribe', () => {
   it('fires listener with initial snapshot (null when empty)', async () => {
     const spy = vi.fn();
     unsubs.push(subscribe(spy, db));
-    // Wait a tick for the async initial snapshot to flush.
-    await new Promise((r) => setTimeout(r, 5));
-    expect(spy).toHaveBeenCalledWith(null);
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledWith(null));
   });
 
   it('fires listener after setTokens with the new snapshot', async () => {

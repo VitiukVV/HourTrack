@@ -109,7 +109,11 @@ export async function replaceWithSnapshot(
         differs(live, entry, ENTRY_EVENT_FIELDS) ||
         differs(liveCard, card, CARD_EVENT_FIELDS) ||
         !sameRateHistory(liveCard, card);
-      if (changed) await queue('updateCalendarEvent', 'entry', entry);
+      if (changed) {
+        // Without an id the event is gone, whatever another device still says.
+        const op = entry.googleEventId ? 'updateCalendarEvent' : 'createCalendarEvent';
+        await queue(op, 'entry', entry);
+      }
     }
     for (const reminder of reminders) {
       const live = liveReminders.get(reminder.id);
@@ -123,7 +127,8 @@ export async function replaceWithSnapshot(
           await queue('deleteReminderEvent', 'reminder', { ...reminder, googleEventId });
         }
       } else if (live || !isReminderDue(reminder, new Date())) {
-        await queue('updateReminderEvent', 'reminder', reminder);
+        const op = reminder.googleEventId ? 'updateReminderEvent' : 'createReminderEvent';
+        await queue(op, 'reminder', reminder);
       }
     }
     const kept = new Set([...entries, ...reminders].map((row) => row.id));
