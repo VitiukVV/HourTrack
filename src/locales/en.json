@@ -697,7 +697,7 @@
       "sync": {
         "title": "Sync and backups",
         "items": [
-          "Once signed in with Google, your data syncs between devices through Google Drive; when edits clash, the latest one wins.",
+          "Once signed in with Google, your data syncs between devices through Google Drive; if the same entry is changed on two of them, the later change stays.",
           "If your sign-in ends or sync keeps failing, a message with a button appears at the top; meanwhile entries are kept on the device.",
           "Entries appear as events in a separate HourTrack calendar in Google Calendar.",
           "«Turn off calendar» in Settings stops calendar events on all your devices; what changes meanwhile is sent when you turn it on again.",
@@ -721,14 +721,6 @@
           "Restored a card from the archive? Open it and tap “Return events to the calendar” — the events of all its entries appear in Google Calendar again."
         ]
       },
-      "v1_19_1": {
-        "title": "Safer sign-in, more reliable calendar",
-        "items": [
-          "With HourTrack open in several tabs, switching accounts takes effect in all of them at once, and two accounts’ data never mix.",
-          "If Google withdrew access, the app offers to sign in again right away instead of opening the sign-in window over and over.",
-          "Events of restored entries and of a deleted calendar no longer get lost."
-        ]
-      },
       "v1_19_0": {
         "title": "Repeat last week",
         "items": [
@@ -750,21 +742,12 @@
           "Open it to see each client’s unpaid months, and tap a month to go to it."
         ]
       },
-      "v1_16_1": {
-        "title": "More reliable after a restore",
-        "items": [
-          "Changes made after restoring a backup no longer disappear, even when one device’s clock runs fast.",
-          "The event of a restored entry stays in the calendar even if another device was about to remove it.",
-          "If the HourTrack calendar was deleted in Google, changing a card puts its events into the new calendar."
-        ]
-      },
       "v1_16_0": {
         "title": "Safer sign-in and sync",
         "items": [
           "If you sign in with another Google account, the app first asks what to do with the data on the device and never mixes the two.",
           "When Google ends your sign-in, the app keeps working: entries are saved and «Sign in again» appears at the top.",
-          "If the device has not synced for a long time, a message at the top says so.",
-          "The app asks the browser not to clear its data; see the result in Settings → Data."
+          "If the device has not synced for a long time, a message at the top says so."
         ]
       },
       "v1_15_0": {
@@ -778,19 +761,15 @@
       "v1_14_1": {
         "title": "Restoring a backup stays restored",
         "items": [
-          "After you restore a backup, your other devices switch to it too instead of bringing back the newer data.",
-          "Calendar events follow the restored entries: changed ones are updated, extra ones removed, missing ones added.",
-          "Changes left unsent when you closed the app are sent the next time you open it."
+          "After you restore a backup, your other devices switch to it too instead of bringing back the newer data."
         ]
       },
       "v1_14_0": {
         "title": "Calendar without duplicates",
         "items": [
           "Editing an entry on another device no longer creates a second event in Google Calendar.",
-          "An edit made on one device is no longer lost when another device syncs the same entry with the calendar.",
           "Deleting an entry removes its event whichever device you do it on.",
-          "«Turn off calendar» in Settings now really turns it off, on all your devices; «Turn on calendar» sends everything that changed meanwhile.",
-          "HourTrack open in two windows no longer sends the same change twice."
+          "«Turn off calendar» in Settings now really turns it off, on all your devices; «Turn on calendar» sends everything that changed meanwhile."
         ]
       },
       "v1_13_1": {
@@ -798,8 +777,7 @@
         "items": [
           "“Outstanding” in Payments now counts each client’s debt separately: one client’s overpayment no longer hides what another owes.",
           "A card now needs a default duration, and its time must fit within one day, so every entry reaches the calendar.",
-          "An entry that can’t become a calendar event now tells you what to fix.",
-          "Copies made before a restore no longer push out regular backups."
+          "An entry that can’t become a calendar event now tells you what to fix."
         ]
       },
       "v1_13_0": {
@@ -814,9 +792,7 @@
         "title": "More reliable sync between devices",
         "items": [
           "Changes made on another device now appear when you open the app or come back to it — no need to sign in again.",
-          "Saving on one device no longer overwrites what another device saved in the meantime: both are kept.",
-          "If loading the changes fails, the app tries again by itself — and tells you if it keeps failing.",
-          "Backups and calendar re-sync work again after the app has sat unused for a long time, and you are told if an automatic backup fails."
+          "Saving on one device no longer overwrites what another device saved in the meantime: both are kept."
         ]
       },
       "v1_12_0": {
@@ -825,14 +801,6 @@
           "New Purchases tab: each house gets its own list of things to buy.",
           "Tick what you have bought — it stays struck through until the end of the month.",
           "Anything not bought moves to the next month automatically."
-        ]
-      },
-      "v1_11_1": {
-        "title": "Calendar sync after a break",
-        "items": [
-          "After you come back to the app, entries reach Google Calendar again without a sync error — the Google sign-in renews by itself.",
-          "The entry window no longer grows wider than the screen when a sync error appears: the text wraps and every button stays in place.",
-          "If the Google sign-in has really expired, the message now says so in plain words."
         ]
       },
       "v1_11_0": {
@@ -859,12 +827,6 @@
           "The «What's new» page now opens with «Features» — a short guide to how everything works."
         ]
       },
-      "v1_9_0": {
-        "title": "Under-the-hood updates",
-        "items": [
-          "The app has been updated to newer building blocks for stability and reliability."
-        ]
-      },
       "v1_8_0": {
         "title": "Mark paid right from a cleaning",
         "items": [
@@ -874,142 +836,37 @@
           "Monthly clients are still marked on the Payments page."
         ]
       },
-      "v1_7_2": {
-        "title": "Fewer silent failures",
-        "items": [
-          "If a change is saved on this device but cannot be queued for sync, the app now says so. An entry whose calendar update was lost shows the “Retry sync” button.",
-          "If the app cannot open its data storage at all, it now explains this and offers a reload, instead of looking empty.",
-          "Cards, archived cards, reminders and the report card filter now say when your data could not be loaded, instead of showing an empty list.",
-          "If a restored backup could not be uploaded to Google Drive yet, the app now tells you to keep it open instead of reloading — so the restore is not overwritten by older data."
-        ]
-      },
-      "v1_7_1": {
-        "title": "Clearer when something goes wrong",
-        "items": [
-          "If a change cannot be saved — a theme, a setting, marking a reminder done — the app now tells you instead of quietly leaving it as it was.",
-          "Disconnecting Google Calendar either fully completes or changes nothing, so you are never left half-disconnected.",
-          "When your data cannot be loaded, the card picker and the entry editor say so instead of loading forever or reporting the entry as deleted."
-        ]
-      },
       "v1_7_0": {
         "title": "Your card order and your own colours",
         "items": [
           "Put the cards in the order you want: hold a card in the top row for a moment, then drag it where it belongs. The order is kept and appears on your other device too.",
-          "Choose any colour for a card, not just the twelve offered ones — pick it from the colour picker or type its code.",
-          "Card names are easier to read on light colours, and the blue was adjusted slightly for the same reason."
+          "Choose any colour for a card, not just the twelve offered ones — pick it from the colour picker or type its code."
         ]
       },
       "v1_6_0": {
         "title": "Calmer updates, and your place in the calendar",
         "items": [
           "A new version no longer takes over mid-edit. The app offers the update, and the offer waits in Settings → About until you are ready for it.",
-          "Going back from a day returns you to where you were in the month instead of the top.",
-          "A patchy connection no longer signs you out — that now happens only when Google has actually revoked access. If Drive access is removed, a message says so instead of sync quietly stopping.",
-          "Counts read correctly in every language: “Done (1 entry)”, not “1 entries”.",
-          "The back gesture during a “Discard changes?” prompt no longer leaves the page with your unsaved entry.",
-          "Browsers and password managers no longer offer autofill in time, date and amount fields.",
-          "If the app is open in two tabs running different versions, you now get an explanation and a reload button instead of a frozen screen."
+          "Going back from a day returns you to where you were in the month instead of the top."
         ]
       },
       "v1_5_0": {
         "title": "Swipe between months and weeks",
         "items": [
-          "Swipe left or right on the calendar to jump to the next or previous month — or week, when the week view is open.",
-          "The calendar follows your finger while you swipe and slides in from the side you pulled it from.",
-          "A press-and-hold still moves an entry to another day, and a swipe no longer opens a day by accident."
-        ]
-      },
-      "v1_4_2": {
-        "title": "A steadier app shell",
-        "items": [
-          "An unknown or outdated link now takes you back to the calendar instead of a bare error page.",
-          "The onboarding tour tooltip follows the highlighted control while you scroll, and fits on narrow phones.",
-          "Finishing the tour on the last step no longer saved it twice.",
-          "What's New keeps working even if a language pack fails to download."
-        ]
-      },
-      "v1_4_1": {
-        "title": "Sync and reminders speak up when something goes wrong",
-        "items": [
-          "Changes that failed to reach Google now retry on their own — you no longer have to reopen the app to get them through.",
-          "Marking a reminder done or deleting it now tells you if it did not work, instead of quietly doing nothing.",
-          "Disconnecting Google Calendar shows the right message when it fails.",
-          "The re-sync progress bar is now announced by screen readers."
-        ]
-      },
-      "v1_4_0": {
-        "title": "Payments always reflect your latest hours",
-        "items": [
-          "Editing an entry and then opening Payments now shows the updated amount instead of the previous one.",
-          "A damaged saved month no longer breaks the Payments page."
-        ]
-      },
-      "v1_3_9": {
-        "title": "Reports survive a bad saved filter",
-        "items": [
-          "A corrupted saved filter no longer breaks the Reports page — it falls back to the current month.",
-          "Report table headers are announced properly by screen readers."
-        ]
-      },
-      "v1_3_8": {
-        "title": "Moving an entry to another day is reliable now",
-        "items": [
-          "Changing an entry’s date removes it from the old day right away — it no longer lingers in both days’ lists.",
-          "Switching the custom-payment toggle and then closing the editor now asks before discarding your change.",
-          "Opening an entry that was deleted elsewhere shows a clear message instead of an empty window.",
-          "If adding an entry from the day page fails, you now get an error instead of silence."
-        ]
-      },
-      "v1_3_7": {
-        "title": "Clearer calendar, honest empty states",
-        "items": [
-          "If your data cannot be loaded, the calendar and the day page now say so instead of showing an empty month that looks like lost entries.",
-          "Today stays highlighted correctly when the app is left open past midnight.",
-          "Opening What’s New now starts at the top of the page.",
-          "Screen readers announce a calendar day as a readable date instead of spelling out the raw numbers."
-        ]
-      },
-      "v1_3_6": {
-        "title": "Calmer sign-in",
-        "items": [
-          "Closing the Google window or declining the permissions screen no longer shows a red error — the sign-in button simply becomes available again.",
-          "A sign-in that comes back without an expiry time is treated as a normal hour-long session instead of being renewed every second."
-        ]
-      },
-      "v1_3_5": {
-        "title": "Headers stop overlapping as you scroll",
-        "items": [
-          "Scrolling the calendar no longer tucks the card row under the top bar or lets the month controls cover it.",
-          "On Reports, the period filter now stays visible while you scroll instead of hiding behind the top bar."
+          "Swipe left or right on the calendar to jump to the next or previous month — or week, when the week view is open."
         ]
       },
       "v1_3_4": {
         "title": "Stays signed in when the connection drops",
         "items": [
-          "A lost or flaky connection no longer signs you out — your days, cards and payments stay open offline.",
-          "A failed sign-in renewal is retried a few times before the app asks you to sign in again."
+          "A lost or flaky connection no longer signs you out — your days, cards and payments stay open offline."
         ]
       },
       "v1_3_3": {
         "title": "Entries now line up by time",
         "items": [
           "A day's entries are always listed by start time — in the calendar, in the week views and on the day page alike.",
-          "Change an entry's time and the day reorders straight away, however many entries it holds.",
-          "A new entry lands at its place in the day instead of at the end.",
-          "When two entries start at the same time, the longer one comes first — the same way Google Calendar shows them.",
-          "In the month grid, the dates from the neighbouring months are easier to read while staying visibly secondary."
-        ]
-      },
-      "v1_3_2": {
-        "title": "Fixed typing on phones",
-        "items": [
-          "In the \"Mark paid\" and \"Remind\" dialogs the on-screen keyboard no longer covers the fields and buttons — the form now floats above the keyboard, so the Cancel and Confirm buttons stay reachable."
-        ]
-      },
-      "v1_3_1": {
-        "title": "Smoother Google sign-in",
-        "items": [
-          "Closing the Google sign-in window no longer shows an error — it simply returns you to the login screen so you can try again."
+          "When two entries start at the same time, the longer one comes first — the same way Google Calendar shows them."
         ]
       },
       "v1_3_0": {
@@ -1033,12 +890,6 @@
           "New Payments page: for each client, see the amount expected for a month, how much you've received, and a status — paid, partial, unpaid or overdue.",
           "One tap marks a month as paid (amount and date prefilled), with undo and an editable payment history.",
           "Filter by month; the expected amount matches what your calendar and reports already show."
-        ]
-      },
-      "v1_0_1": {
-        "title": "Mobile drag reschedule fix",
-        "items": [
-          "Fixed dragging an entry to a different day on touch screens — press-and-hold to drag now works reliably."
         ]
       },
       "v1_0_0": {

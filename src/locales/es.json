@@ -698,7 +698,7 @@
       "sync": {
         "title": "Sincronización y copias",
         "items": [
-          "Con la sesión de Google iniciada, tus datos se sincronizan entre dispositivos por Google Drive; si hay conflicto, gana la última edición.",
+          "Con la sesión de Google iniciada, tus datos se sincronizan entre dispositivos por Google Drive; si cambias el mismo registro en dos, queda el cambio más reciente.",
           "Si se cierra tu sesión o la sincronización falla mucho tiempo, arriba aparece un mensaje con un botón; mientras tanto los registros se guardan en el dispositivo.",
           "Los registros aparecen como eventos en un calendario HourTrack aparte en Google Calendar.",
           "«Desactivar calendario» en Ajustes detiene los eventos en todos tus dispositivos; lo que cambie mientras tanto se envía al activarlo de nuevo.",
@@ -722,14 +722,6 @@
           "¿Has restaurado una tarjeta del archivo? Ábrela y toca «Devolver los eventos al calendario»: los eventos de todos sus registros vuelven a Google Calendar."
         ]
       },
-      "v1_19_1": {
-        "title": "Inicio de sesión más seguro y calendario más fiable",
-        "items": [
-          "Con HourTrack abierto en varias pestañas, cambiar de cuenta surte efecto en todas a la vez y los datos de dos cuentas no se mezclan.",
-          "Si Google retiró el acceso, la app propone iniciar sesión de nuevo enseguida en lugar de abrir la ventana una y otra vez.",
-          "Los eventos de registros restaurados y de un calendario borrado ya no se pierden."
-        ]
-      },
       "v1_19_0": {
         "title": "Repetir la semana pasada",
         "items": [
@@ -751,21 +743,12 @@
           "Ábrela para ver los meses sin pagar de cada cliente y toca un mes para ir a él."
         ]
       },
-      "v1_16_1": {
-        "title": "Más fiable tras restaurar",
-        "items": [
-          "Los cambios hechos después de restaurar una copia ya no desaparecen, aunque el reloj de un dispositivo vaya adelantado.",
-          "El evento de un registro restaurado se queda en el calendario aunque otro dispositivo fuera a quitarlo.",
-          "Si se borró el calendario HourTrack en Google, al cambiar una tarjeta sus eventos pasan al nuevo calendario."
-        ]
-      },
       "v1_16_0": {
         "title": "Acceso y sincronización más seguros",
         "items": [
           "Si entras con otra cuenta de Google, la app pregunta antes qué hacer con los datos del dispositivo y nunca los mezcla.",
           "Cuando Google cierra tu sesión, la app sigue funcionando: los registros se guardan y arriba aparece «Entrar de nuevo».",
-          "Si el dispositivo lleva mucho sin sincronizarse, un mensaje arriba lo indica.",
-          "La app pide al navegador que no borre sus datos; el resultado está en Ajustes → Datos."
+          "Si el dispositivo lleva mucho sin sincronizarse, un mensaje arriba lo indica."
         ]
       },
       "v1_15_0": {
@@ -779,19 +762,15 @@
       "v1_14_1": {
         "title": "La copia restaurada se mantiene",
         "items": [
-          "Tras restaurar una copia, tus otros dispositivos también pasan a ella en lugar de recuperar los datos más nuevos.",
-          "Los eventos del calendario siguen a los registros restaurados: los cambiados se actualizan, los sobrantes se eliminan y los que faltan se añaden.",
-          "Los cambios que quedaron sin enviar al cerrar la aplicación se envían la próxima vez que la abras."
+          "Tras restaurar una copia, tus otros dispositivos también pasan a ella en lugar de recuperar los datos más nuevos."
         ]
       },
       "v1_14_0": {
         "title": "Calendario sin duplicados",
         "items": [
           "Editar un registro en otro dispositivo ya no crea un segundo evento en Google Calendar.",
-          "Un cambio hecho en un dispositivo ya no se pierde cuando otro sincroniza el mismo registro con el calendario.",
           "Al eliminar un registro se elimina su evento, sea cual sea el dispositivo.",
-          "«Desactivar calendario» en Ajustes ahora lo desactiva de verdad en todos tus dispositivos; «Activar calendario» envía todo lo que cambió mientras tanto.",
-          "HourTrack abierto en dos ventanas ya no envía el mismo cambio dos veces."
+          "«Desactivar calendario» en Ajustes ahora lo desactiva de verdad en todos tus dispositivos; «Activar calendario» envía todo lo que cambió mientras tanto."
         ]
       },
       "v1_13_1": {
@@ -799,8 +778,7 @@
         "items": [
           "«Pendiente» en Pagos ahora cuenta la deuda de cada cliente por separado: el pago de más de uno ya no oculta lo que debe otro.",
           "La tarjeta ahora necesita una duración predeterminada y su horario debe caber en un día, así cada registro llega al calendario.",
-          "Un registro que no puede ser un evento del calendario ahora indica qué corregir.",
-          "Las copias creadas antes de restaurar ya no desplazan a las copias normales."
+          "Un registro que no puede ser un evento del calendario ahora indica qué corregir."
         ]
       },
       "v1_13_0": {
@@ -815,9 +793,7 @@
         "title": "Sincronización más fiable entre dispositivos",
         "items": [
           "Los cambios hechos en otro dispositivo aparecen al abrir la app o al volver a ella, sin iniciar sesión de nuevo.",
-          "Guardar en un dispositivo ya no borra lo que otro guardó mientras tanto: se conservan ambos.",
-          "Si no se pudieron cargar los cambios, la app lo vuelve a intentar sola y te avisa si sigue fallando.",
-          "Las copias de seguridad y la resincronización del calendario vuelven a funcionar tras mucho tiempo sin usar la app, y te avisa si falla una copia automática."
+          "Guardar en un dispositivo ya no borra lo que otro guardó mientras tanto: se conservan ambos."
         ]
       },
       "v1_12_0": {
@@ -826,14 +802,6 @@
           "Nueva pestaña Compras: cada casa tiene su propia lista de lo que hay que comprar.",
           "Marca lo que ya compraste: queda tachado hasta fin de mes.",
           "Lo que no se compra pasa automáticamente al mes siguiente."
-        ]
-      },
-      "v1_11_1": {
-        "title": "Sincronización con el calendario tras una pausa",
-        "items": [
-          "Al volver a la app, las entradas vuelven a llegar a Google Calendar sin error de sincronización: la sesión de Google se renueva sola.",
-          "La ventana de la entrada ya no se hace más ancha que la pantalla cuando aparece un error de sincronización: el texto se ajusta y todos los botones quedan en su sitio.",
-          "Si la sesión de Google ha caducado de verdad, el mensaje ahora lo explica con palabras claras."
         ]
       },
       "v1_11_0": {
@@ -860,12 +828,6 @@
           "La página «Novedades» empieza ahora con «Funciones», una guía breve de cómo funciona todo."
         ]
       },
-      "v1_9_0": {
-        "title": "Mejoras internas",
-        "items": [
-          "La aplicación se ha actualizado con componentes más recientes para mayor estabilidad y fiabilidad."
-        ]
-      },
       "v1_8_0": {
         "title": "Marcar pagado desde la limpieza",
         "items": [
@@ -875,142 +837,37 @@
           "Los clientes con pago mensual se siguen marcando en la página Pagos."
         ]
       },
-      "v1_7_2": {
-        "title": "Menos fallos silenciosos",
-        "items": [
-          "Si un cambio se guarda en este dispositivo pero no se puede poner en cola para sincronizar, la aplicación ahora lo indica. Una entrada cuya actualización del calendario se perdió muestra el botón «Reintentar».",
-          "Si la aplicación no puede abrir su almacenamiento de datos, ahora lo explica y ofrece recargar, en lugar de aparecer vacía.",
-          "Las tarjetas, las tarjetas archivadas, los recordatorios y el filtro de tarjetas de los informes ahora avisan cuando no se pudieron cargar los datos, en lugar de mostrar una lista vacía.",
-          "Si una copia restaurada aún no se pudo subir a Google Drive, la aplicación ahora te pide mantenerla abierta en lugar de recargar, para que los datos antiguos no sobrescriban la restauración."
-        ]
-      },
-      "v1_7_1": {
-        "title": "Más claro cuando algo sale mal",
-        "items": [
-          "Si un cambio no se puede guardar — un tema, un ajuste, marcar un recordatorio como hecho — la app ahora te lo dice en lugar de dejarlo todo igual sin avisar.",
-          "Desconectar Google Calendar se completa del todo o no cambia nada, así que nunca queda a medio desconectar.",
-          "Si tus datos no se pueden cargar, el selector de tarjetas y el editor de registros lo indican en lugar de cargar para siempre o decir que el registro se eliminó."
-        ]
-      },
       "v1_7_0": {
         "title": "Tu orden de tarjetas y tus propios colores",
         "items": [
           "Coloca las tarjetas en el orden que quieras: mantén pulsada una tarjeta de la fila superior y arrástrala a su sitio. El orden se guarda y aparece también en tu otro dispositivo.",
-          "Elige cualquier color para una tarjeta, no solo uno de los doce: cógelo del selector de color o escribe su código.",
-          "Los nombres de las tarjetas se leen mejor sobre colores claros, y el azul se ha ajustado un poco por el mismo motivo."
+          "Elige cualquier color para una tarjeta, no solo uno de los doce: cógelo del selector de color o escribe su código."
         ]
       },
       "v1_6_0": {
         "title": "Actualizaciones más tranquilas y tu sitio en el calendario",
         "items": [
           "Una versión nueva ya no se impone mientras trabajas: la aplicación te ofrece actualizar, y esa oferta te espera en «Ajustes → Acerca de» hasta que quieras.",
-          "Al volver de un día al calendario vuelves donde estabas, no al principio del mes.",
-          "Una conexión inestable ya no cierra tu sesión: eso solo ocurre cuando Google ha revocado el acceso de verdad. Y si se retira el acceso a Drive, se avisa en lugar de que la sincronización se detenga en silencio.",
-          "Los números concuerdan bien: «Listo (1 registro)» en vez de «1 registros».",
-          "El gesto de retroceso durante «¿Descartar cambios?» ya no te saca de la página con el registro sin guardar.",
-          "Los navegadores y gestores de contraseñas ya no proponen autocompletar en los campos de hora, fecha e importe.",
-          "Si la aplicación está abierta en dos pestañas con versiones distintas, ahora ves una explicación y un botón para recargar en lugar de una pantalla congelada."
+          "Al volver de un día al calendario vuelves donde estabas, no al principio del mes."
         ]
       },
       "v1_5_0": {
         "title": "Desliza entre meses y semanas",
         "items": [
-          "Desliza el dedo a la izquierda o a la derecha sobre el calendario para pasar al mes siguiente o al anterior — o a la semana, si tienes abierta la vista semanal.",
-          "El calendario sigue tu dedo mientras deslizas y entra desde el lado hacia el que lo has arrastrado.",
-          "Mantener pulsada una entrada sigue moviéndola a otro día, y un deslizamiento ya no abre un día sin querer."
-        ]
-      },
-      "v1_4_2": {
-        "title": "Una base de la app más estable",
-        "items": [
-          "Un enlace desconocido o antiguo ahora te devuelve al calendario en lugar de a una página de error.",
-          "El globo del tour de bienvenida sigue al elemento resaltado al desplazarte y cabe en pantallas estrechas.",
-          "Terminar el tour en el último paso ya no lo guarda dos veces.",
-          "«Novedades» sigue funcionando aunque falle la descarga de un idioma."
-        ]
-      },
-      "v1_4_1": {
-        "title": "La sincronización y los recordatorios avisan cuando algo falla",
-        "items": [
-          "Los cambios que no llegaron a Google ahora se reintentan solos: ya no hace falta volver a abrir la app.",
-          "Marcar un recordatorio como hecho o eliminarlo ahora avisa si no funcionó, en lugar de no hacer nada.",
-          "Desconectar Google Calendar muestra el mensaje correcto cuando falla.",
-          "La barra de progreso de la resincronización ahora la anuncian los lectores de pantalla."
-        ]
-      },
-      "v1_4_0": {
-        "title": "Los pagos reflejan siempre tus horas más recientes",
-        "items": [
-          "Editar una entrada y abrir Pagos ahora muestra el importe actualizado en lugar del anterior.",
-          "Un mes guardado dañado ya no rompe la página de Pagos."
-        ]
-      },
-      "v1_3_9": {
-        "title": "Los informes sobreviven a un filtro guardado dañado",
-        "items": [
-          "Un filtro guardado dañado ya no rompe la página de Informes: vuelve al mes actual.",
-          "Los encabezados de la tabla del informe se anuncian correctamente en lectores de pantalla."
-        ]
-      },
-      "v1_3_8": {
-        "title": "Mover una entrada a otro día ya es fiable",
-        "items": [
-          "Cambiar la fecha de una entrada la quita del día anterior al instante: ya no aparece en las listas de ambos días.",
-          "Cambiar el interruptor de pago personalizado y cerrar el editor ahora pregunta antes de descartar el cambio.",
-          "Abrir una entrada eliminada en otro sitio muestra un mensaje claro en lugar de una ventana vacía.",
-          "Si falla añadir una entrada desde la página del día, ahora verás un error en vez de nada."
-        ]
-      },
-      "v1_3_7": {
-        "title": "Calendario más claro y estados vacíos honestos",
-        "items": [
-          "Si no se pueden cargar tus datos, el calendario y la página del día lo indican en vez de mostrar un mes vacío que parece pérdida de datos.",
-          "El día de hoy sigue resaltado correctamente si dejas la app abierta pasada la medianoche.",
-          "La página de Novedades ahora se abre desde arriba.",
-          "Los lectores de pantalla anuncian el día del calendario como una fecha legible en lugar de deletrear los números."
-        ]
-      },
-      "v1_3_6": {
-        "title": "Inicio de sesión más tranquilo",
-        "items": [
-          "Cerrar la ventana de Google o rechazar la pantalla de permisos ya no muestra un error rojo: el botón de inicio de sesión vuelve a estar disponible.",
-          "Un inicio de sesión que llega sin tiempo de caducidad se trata como una sesión normal de una hora en vez de renovarse cada segundo."
-        ]
-      },
-      "v1_3_5": {
-        "title": "Las cabeceras dejan de superponerse al desplazarte",
-        "items": [
-          "Al desplazar el calendario, la fila de tarjetas ya no queda bajo la barra superior ni la tapan los controles del mes.",
-          "En Informes, el filtro de periodo permanece visible al desplazarte en lugar de esconderse tras la barra superior."
+          "Desliza el dedo a la izquierda o a la derecha sobre el calendario para pasar al mes siguiente o al anterior — o a la semana, si tienes abierta la vista semanal."
         ]
       },
       "v1_3_4": {
         "title": "Mantiene la sesión cuando se cae la conexión",
         "items": [
-          "Una conexión perdida o inestable ya no cierra tu sesión: tus días, tarjetas y pagos siguen disponibles sin conexión.",
-          "Si no se puede renovar la sesión, la app lo reintenta varias veces antes de pedirte que inicies sesión de nuevo."
+          "Una conexión perdida o inestable ya no cierra tu sesión: tus días, tarjetas y pagos siguen disponibles sin conexión."
         ]
       },
       "v1_3_3": {
         "title": "Los registros se ordenan por hora",
         "items": [
           "Los registros de un día siempre se muestran por hora de inicio: en el calendario, en las vistas de semana y en la página del día.",
-          "Al cambiar la hora de un registro, el día se reordena al instante, sin importar cuántos registros tenga.",
-          "Un registro nuevo aparece en su lugar dentro del día, no al final.",
-          "Si dos registros empiezan a la misma hora, primero va el más largo, igual que en Google Calendar.",
-          "En la cuadrícula del mes, las fechas de los meses vecinos se leen mejor y siguen quedando en segundo plano."
-        ]
-      },
-      "v1_3_2": {
-        "title": "Corregida la escritura en teléfonos",
-        "items": [
-          "En los diálogos «Marcar como pagado» y «Recordar», el teclado en pantalla ya no cubre los campos ni los botones: el formulario ahora flota sobre el teclado, así los botones Cancelar y Confirmar siguen siendo accesibles."
-        ]
-      },
-      "v1_3_1": {
-        "title": "Inicio de sesión con Google más fluido",
-        "items": [
-          "Cerrar la ventana de inicio de sesión de Google ya no muestra un error: simplemente vuelves a la pantalla de inicio de sesión para intentarlo de nuevo."
+          "Si dos registros empiezan a la misma hora, primero va el más largo, igual que en Google Calendar."
         ]
       },
       "v1_3_0": {
@@ -1034,12 +891,6 @@
           "Nueva página de Pagos: para cada cliente ves el importe esperado del mes, cuánto has recibido y un estado: pagado, parcial, sin pagar o vencido.",
           "Un toque marca un mes como pagado (importe y fecha ya rellenados), con opción de deshacer y un historial de pagos editable.",
           "Filtra por mes; el importe esperado coincide con lo que ya muestran el calendario y los informes."
-        ]
-      },
-      "v1_0_1": {
-        "title": "Corrección del arrastre en móvil",
-        "items": [
-          "Se corrigió arrastrar una entrada a otro día en pantallas táctiles: mantener pulsado y arrastrar ahora funciona de forma fiable."
         ]
       },
       "v1_0_0": {
