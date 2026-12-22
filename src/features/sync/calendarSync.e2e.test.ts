@@ -1,0 +1,393 @@
+import 'fake-indexeddb/auto';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Entry } from '@/shared/types';
+
+import { HourTrackDB } from '@/lib/db/schema';
+import {
+  createCard,
+  createEntry,
+  createReminder,
+  deleteEntry,
+  getSettings,
+  initDB,
+  updateCard,
+  updateEntry,
+  updateReminder,
+  updateSettings,
+} from '@/lib/db/queries';
+import { SCOPE_CALENDAR_APP_CREATED, SCOPE_DRIVE_APPDATA } from '@/lib/google/config';
+
+import { FakeCalendar } from './fakeCalendar';
+import { FakeDrive } from './fakeDrive';
+import { SyncManager } from './SyncManager';
+
+/** Spec 019 — two devices, one Drive, one Google Calendar. */
+
+const ENTRY_ID = '0b8f7c1e-5d2a-4e63-9a41-3f1c2d4b5a69';
+const EVENT_ID = '0b8f7c1e5d2a4e639a413f1c2d4b5a69';
+
+type Op = Parameters<SyncManager['enqueue']>[0];
+
+interface Device {
+  db: HourTrackDB;
+  manager: SyncManager;
+  /** Queue the ops plus a data push, as a mutation hook does, and drain. */
+  run: (...ops: Op[]) => Promise<void>;
+  pull: () => Promise<void>;
+  entry: () => Promise<Entry | undefined>;
+}
+
+let drive: FakeDrive;
+let calendar: FakeCalendar;
+const devices: Device[] = [];
+
+/** One in-process Web Locks queue per lock name. */
+function fakeLocks(): LockManager {
+  const tails = new Map<string, Promise<unknown>>();
+  return {
+    request: (name: string, task: () => Promise<unknown>) => {
+      const run = (tails.get(name) ?? Promise.resolve()).then(task, task);
+      tails.set(
+        name,
+        run.catch(() => undefined),
+      );
+      return run;
+    },
+  } as unknown as LockManager;
+}
+
+async function device(sharedDb?: HourTrackDB, locks?: LockManager): Promise<Device> {
+  const db = sharedDb ?? new HourTrackDB(`hourtrack-cal-${crypto.randomUUID()}`);
+  if (!sharedDb) {
+    await db.open();
+    await initDB(db);
+  }
+  const manager = new SyncManager({
+    database: db,
+    debounceMs: 60_000,
+    fetchImpl: ((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/calendar/v3')
+        ? calendar.fetchImpl(input, init)
+        : drive.fetchImpl(input, init)) as typeof fetch,
+    getAccessToken: async () => 'token',
+    isSignedIn: async () => true,
+    forceRenewAccessToken: async () => null,
+    getGrantedScopes: async () => `${SCOPE_DRIVE_APPDATA} ${SCOPE_CALENDAR_APP_CREATED}`,
+    attachWindowListeners: false,
+    computeRetryDelay: () => 0,
+    locks,
+  });
+  const self: Device = {
+    db,
+    manager,
+    run: async (...ops) => {
+      await manager.enqueue({ op: 'pushDataJson' });
+      for (const op of ops) await manager.enqueue(op);
+      await manager.flushNow();
+    },
+    pull: async () => {
+      const result = await manager.pullNow();
+      expect(result.error).toBeUndefined();
+    },
+    entry: () => db.entries.get(ENTRY_ID),
+  };
+  devices.push(self);
+  return self;
+}
+
+const created: Op = { op: 'createCalendarEvent', entityType: 'entry', entityId: ENTRY_ID };
+const updated: Op = { op: 'updateCalendarEvent', entityType: 'entry', entityId: ENTRY_ID };
+const deleted = (googleEventId: string): Op => ({
+  op: 'deleteCalendarEvent',
+  entityType: 'entry',
+  entityId: ENTRY_ID,
+  payload: { googleEventId },
+});
+
+async function addCardAndEntry(db: HourTrackDB): Promise<void> {
+  await createCard(db, {
+    id: 'card-1',
+    name: 'Client',
+    color: '#2563EB',
+    position: 0,
+    defaultDurationMin: 60,
+    defaultStartMinutes: 600,
+    rateType: 'hourly',
+    hourlyRate: 20,
+    fixedTotal: null,
+    monthlyTotal: null,
+    defaultNote: null,
+    isArchived: false,
+    archivedAt: null,
+  });
+  await createEntry(db, {
+    id: ENTRY_ID,
+    cardId: 'card-1',
+    date: '2026-12-10',
+    startMinutes: 600,
+    durationMin: 60,
+    useCustomPayment: false,
+    customPayment: null,
+    note: null,
+    googleEventId: null,
+    syncStatus: 'pending',
+    syncError: null,
+  });
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 3));
+
+beforeEach(() => {
+  drive = new FakeDrive();
+  calendar = new FakeCalendar();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(async () => {
+  for (const d of devices.splice(0)) {
+    d.manager.dispose();
+    await d.db.delete();
+  }
+  vi.restoreAllMocks();
+});
+
+describe('US1 — bookkeeping never undoes an edit', () => {
+  it('keeps an edit made before the other device stamped the entry', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run();
+    const b = await device();
+    await b.pull();
+
+    await tick();
+    await updateEntry(b.db, ENTRY_ID, { durationMin: 240, note: 'offline edit' });
+    await tick();
+    await a.run(created);
+    await b.run();
+    await a.pull();
+
+    for (const d of [a, b]) {
+      expect(await d.entry()).toMatchObject({
+        durationMin: 240,
+        note: 'offline edit',
+        googleEventId: EVENT_ID,
+        syncStatus: 'synced',
+      });
+    }
+  });
+
+  it('does the same for a reminder', async () => {
+    const id = crypto.randomUUID();
+    const a = await device();
+    await createReminder(a.db, {
+      id,
+      text: 'call',
+      dueDate: '2026-12-30',
+      dueMinutes: 540,
+      doneAt: null,
+      googleEventId: null,
+      syncStatus: 'pending',
+      syncError: null,
+      notifiedAt: null,
+    });
+    await a.run();
+    const b = await device();
+    await b.pull();
+
+    await tick();
+    await updateReminder(b.db, id, { text: 'call back' });
+    await tick();
+    await a.run({ op: 'createReminderEvent', entityType: 'reminder', entityId: id });
+    await b.run();
+
+    expect(await b.db.reminders.get(id)).toMatchObject({
+      text: 'call back',
+      googleEventId: id.replace(/-/g, ''),
+    });
+  });
+});
+
+describe('US2 — one entry, one event', () => {
+  it('uploads the event id in the flush that learned it', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const b = await device();
+    await b.pull();
+
+    expect((await b.entry())?.googleEventId).toBe(EVENT_ID);
+    expect((await getSettings(b.db))?.hourtrackCalendarId).toBe('cal-1');
+    expect(await a.db.syncQueue.count()).toBe(0);
+  });
+
+  it('an edit on a device that never learned the id updates the same event', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run();
+    const b = await device();
+    await b.pull();
+    await a.run(created);
+
+    await tick();
+    await updateEntry(b.db, ENTRY_ID, { durationMin: 120 });
+    // Straight to the calendar op, as if the pull inside the push had not run.
+    await b.manager.enqueue(updated);
+    await b.manager.flushNow();
+
+    expect(calendar.live()).toHaveLength(1);
+    expect(calendar.live()[0]?.body.summary).toBe('Client | 2h 0m | 40 EUR');
+    expect(calendar.calendars.size).toBe(1);
+  });
+
+  it('a delete finds the calendar on a device that does not know it', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const b = await device();
+    await b.pull();
+    await updateSettings(b.db, { hourtrackCalendarId: null });
+
+    await deleteEntry(b.db, ENTRY_ID);
+    await b.run(deleted(EVENT_ID));
+
+    expect(calendar.live()).toHaveLength(0);
+    expect(calendar.calendars.size).toBe(1);
+  });
+
+  it('an insert whose answer was lost is adopted on retry', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    calendar.loseNextInsertAnswer = true;
+    await a.run(created);
+    expect((await a.entry())?.syncStatus).toBe('error');
+
+    await a.manager.flushNow();
+
+    expect(calendar.live()).toHaveLength(1);
+    expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
+  });
+
+  it.each([
+    ['restores', false],
+    ['replaces', true],
+  ])('%s an event deleted earlier under the same id', async (_name, refuseRestore) => {
+    calendar.refuseRestore = refuseRestore;
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    await updateCard(a.db, 'card-1', { isArchived: true });
+    const bulk: Op = { op: 'bulkUpdateCardEvents', entityType: 'card', entityId: 'card-1' };
+    await a.run(bulk);
+    expect(calendar.live()).toHaveLength(0);
+    expect((await a.entry())?.googleEventId).toBeNull();
+
+    await updateCard(a.db, 'card-1', { isArchived: false });
+    await a.run(updated);
+
+    expect(calendar.live()).toHaveLength(1);
+    expect((await a.entry())?.googleEventId).toBe(calendar.live()[0]?.id);
+  });
+
+  it('two devices replace a deleted calendar with one', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const b = await device();
+    await b.pull();
+    calendar.removeCalendar('cal-1');
+
+    const second = { ...(await a.entry())!, googleEventId: null };
+    await createEntry(a.db, { ...second, id: crypto.randomUUID() });
+    const third = crypto.randomUUID();
+    await createEntry(b.db, { ...second, id: third });
+    const [newOnA] = await a.db.entries.where('id').notEqual(ENTRY_ID).toArray();
+    await a.run({ ...created, entityId: newOnA!.id });
+    await b.run({ ...created, entityId: third });
+
+    expect(calendar.calendars.size).toBe(1);
+    expect(calendar.live()).toHaveLength(2);
+  });
+
+  it('creates no calendar while the list cannot be read, then recovers', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    calendar.listStatus = 403;
+    await a.run(created);
+    expect(calendar.calendars.size).toBe(0);
+    expect(a.manager.getStatus()).toBe('error');
+
+    calendar.listStatus = 200;
+    await a.manager.flushNow();
+    expect(calendar.live()).toHaveLength(1);
+  });
+});
+
+describe('US3 — two tabs', () => {
+  it('run each queued op once', async () => {
+    const locks = fakeLocks();
+    const tab1 = await device(undefined, locks);
+    const tab2 = await device(tab1.db, locks);
+    await addCardAndEntry(tab1.db);
+    await tab1.manager.enqueue(created);
+
+    await Promise.all([tab1.manager.flushNow(), tab2.manager.flushNow()]);
+
+    expect(calendar.calls.filter((c) => c === 'POST /calendars')).toHaveLength(1);
+    expect(calendar.calls.filter((c) => c.endsWith('/events'))).toHaveLength(1);
+  });
+
+  it('still sync when the browser refuses the lock', async () => {
+    const refused = {
+      request: () => Promise.reject(new DOMException('no', 'SecurityError')),
+    } as unknown as LockManager;
+    const a = await device(undefined, refused);
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    expect(calendar.live()).toHaveLength(1);
+  });
+});
+
+describe('US4 — calendar turned off', () => {
+  it('sends nothing while off and catches up once on', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    await updateSettings(a.db, { calendarOff: true });
+    const before = calendar.calls.length;
+
+    await updateEntry(a.db, ENTRY_ID, { durationMin: 180 });
+    await a.run(updated);
+    expect(calendar.calls).toHaveLength(before);
+    expect(a.manager.getStatus()).toBe('idle');
+    expect((await a.entry())?.googleEventId).toBe(EVENT_ID);
+
+    await updateSettings(a.db, { calendarOff: false });
+    await a.run();
+    expect(calendar.live()).toHaveLength(1);
+    expect(calendar.live()[0]?.body.summary).toBe('Client | 3h 0m | 60 EUR');
+    expect(await a.db.syncQueue.count()).toBe(0);
+  });
+
+  it('is off on the other device too, which drains its queue when it is turned on', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    await updateSettings(a.db, { calendarOff: true });
+    await a.run();
+    const b = await device();
+    await b.pull();
+    expect((await getSettings(b.db))?.calendarOff).toBe(true);
+    await deleteEntry(b.db, ENTRY_ID);
+    await b.run(deleted(EVENT_ID));
+    expect(calendar.live()).toHaveLength(1);
+
+    await tick();
+    await updateSettings(a.db, { calendarOff: false });
+    await a.run();
+    await b.pull();
+    await b.manager.flushNow();
+    expect(calendar.live()).toHaveLength(0);
+  });
+});

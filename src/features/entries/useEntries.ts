@@ -10,6 +10,7 @@ import {
   getEntriesByCardId,
   getEntriesByDate,
   getEntryById,
+  stampCalendarLink,
   updateEntry,
 } from '@/lib/db';
 import { useLiveRead, type LiveRead } from '@/lib/db/useLiveRead';
@@ -41,9 +42,11 @@ function enqueueEntryPush(mutation: 'create' | 'update' | 'delete', entryId: str
 function markCalendarSyncLost(entryId: string): (err: unknown) => void {
   return (err) => {
     const syncError = err instanceof Error ? err.message : String(err);
-    updateEntry(db, entryId, { syncStatus: 'error', syncError }).catch((stampErr: unknown) => {
-      console.error('[useEntries] could not mark the entry unsynced:', stampErr);
-    });
+    stampCalendarLink(db, 'entries', entryId, { syncStatus: 'error', syncError }).catch(
+      (stampErr: unknown) => {
+        console.error('[useEntries] could not mark the entry unsynced:', stampErr);
+      },
+    );
   };
 }
 
@@ -67,9 +70,10 @@ function enqueueCalendarUpsert(
  * entry row has already been removed from Dexie by the time this fires;
  * we capture the `googleEventId` via the payload so the handler doesn't
  * need to look it up after the row is gone (it can't — the row is gone).
+ * `null` still goes out: another device may have made the event before this one
+ * heard of it, and the manager can derive its id (spec 019).
  */
 function enqueueDeleteCalendarEvent(entryId: string, googleEventId: string | null): void {
-  if (!googleEventId) return;
   enqueueSync(
     {
       op: 'deleteCalendarEvent',

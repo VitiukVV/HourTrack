@@ -136,6 +136,7 @@ const entrySchema = z
     googleEventId: z.string().nullable(),
     syncStatus: z.enum(['pending', 'synced', 'error']),
     syncError: z.string().nullable(),
+    calendarStampedAt: z.string().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
   })
@@ -147,6 +148,7 @@ const settingsSchema = z
     theme: z.enum(['system', 'light', 'dark']),
     defaultView: z.enum(['month', 'week']),
     hourtrackCalendarId: z.string().nullable(),
+    calendarOff: z.boolean().optional(),
     autoBackupEnabled: z.boolean(),
     autoBackupIntervalDays: z.number().int().min(1).max(30),
     lastBackupAt: z.string().nullable(),
@@ -212,6 +214,7 @@ const reminderSchema = z
     googleEventId: z.string().nullable(),
     syncStatus: z.enum(['pending', 'synced', 'error']),
     syncError: z.string().nullable(),
+    calendarStampedAt: z.string().optional(),
     notifiedAt: z.string().nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),

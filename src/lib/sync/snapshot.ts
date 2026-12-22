@@ -14,6 +14,7 @@ import {
   getSettings,
   type HourTrackDB,
 } from '@/lib/db';
+import { withNewestLink } from '@/lib/sync/calendarLink';
 import { getOrCreateDeviceId } from '@/lib/sync/deviceId';
 import { defaultSettings } from '@/lib/db/queries';
 
@@ -152,7 +153,8 @@ type TombstoneMap = Map<string, { entityId: string; deletedAt: string }>;
 
 /**
  * Row-wise LWW apply for one synced store. Writes a merged row only when it
- * wins LWW against the live row (newer `updatedAt`; ties keep local), and
+ * wins LWW against the live row (newer `updatedAt`; ties keep local) or
+ * carries a newer calendar link (`withNewestLink`), and
  * deletes a live row only when a winning tombstone (`deletedAt > updatedAt`)
  * covers it. A live row absent from `rows` and not covered by a winning
  * tombstone is left untouched — that is the mid-flush write we must not lose.
@@ -172,10 +174,14 @@ async function mergeRowsIntoTable<T extends { id: string; updatedAt: string }>(
     // resurrect a deleted id.
     if (tomb && tomb.deletedAt > row.updatedAt) continue;
     const cur = live.get(row.id);
-    if (!cur || row.updatedAt > cur.updatedAt) {
+    if (!cur) {
       puts.push(row);
+      continue;
     }
-    // else: live row is newer or a tie → keep it (mid-flush write survives).
+    // A live row that is newer or a tie stays (a mid-flush write survives).
+    const next =
+      row.updatedAt > cur.updatedAt ? withNewestLink(row, cur) : withNewestLink(cur, row);
+    if (next !== cur) puts.push(next);
   }
 
   const deletes: string[] = [];
@@ -301,6 +307,9 @@ export async function applySnapshot(
         deviceId: existingPublic.deviceId,
         driveDataFileId: existingPublic.driveDataFileId,
         driveDataEtag: existingPublic.driveDataEtag,
+        // This device's calendar if it knows one, else the snapshot's (spec 019).
+        hourtrackCalendarId:
+          existingPublic.hourtrackCalendarId ?? snapshot.settings.hourtrackCalendarId,
         // S13: pre-S13 snapshots predate `onboardingSeen`. If the inbound
         // snapshot omitted the field, prefer the LOCAL value so a user who
         // already dismissed the tour on this device doesn't see it again

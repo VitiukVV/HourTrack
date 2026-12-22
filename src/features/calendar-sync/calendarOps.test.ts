@@ -181,7 +181,11 @@ describe('handleCreateCalendarEvent', () => {
           url.includes('cal-stale') && url.includes('/events') && init?.method === 'POST',
         response: () => new Response('gone', { status: 404 }),
       },
-      // ensureCalendar({ forceRecreate: true }) → POST /calendars
+      // ensureCalendar({ forceRecreate: true }) → lookup, then POST /calendars
+      {
+        match: (url) => url.includes('calendarList'),
+        response: () => jsonResponse(200, { items: [] }),
+      },
       {
         match: (url, init) => url.endsWith('/calendars') && init?.method === 'POST',
         response: () => jsonResponse(200, { id: 'cal-fresh', summary: 'HourTrack' }),
@@ -203,7 +207,7 @@ describe('handleCreateCalendarEvent', () => {
     const fresh = await db.entries.get(entry.id);
     expect(fresh?.googleEventId).toBe('evt-after-recovery');
     expect(fresh?.syncStatus).toBe('synced');
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
   });
 
   it('stamps syncStatus=error + rethrows on transient failure', async () => {
@@ -388,14 +392,19 @@ describe('handleDeleteCalendarEvent', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('is a no-op when no hourtrackCalendarId is set (user disconnected)', async () => {
-    const { fetchImpl, calls } = makeFetch([]);
+  it('creates nothing when the user has no HourTrack calendar', async () => {
+    const { fetchImpl, calls } = makeFetch([
+      {
+        match: (url) => url.includes('calendarList'),
+        response: () => jsonResponse(200, { items: [] }),
+      },
+    ]);
     await handleDeleteCalendarEvent('evt-anything', {
       accessToken: 'tk',
       database: db,
       fetchImpl,
     });
-    expect(calls).toHaveLength(0);
+    expect(calls).toHaveLength(1);
   });
 });
 

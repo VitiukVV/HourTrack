@@ -200,9 +200,14 @@ describe('handleDeleteReminderEvent', () => {
     expect(calls[0]).toContain('evt-gone');
   });
 
-  it('is a no-op when no calendar is configured (user disconnected)', async () => {
-    const { fetchImpl, calls } = makeFetch([]);
+  it('creates nothing when the user has no HourTrack calendar', async () => {
+    const { fetchImpl, calls } = makeFetch([
+      {
+        match: (url) => url.includes('calendarList'),
+        response: () => jsonResponse(200, { items: [] }),
+      },
+    ]);
     await handleDeleteReminderEvent('evt-gone', { accessToken: 'tk', database: db, fetchImpl });
-    expect(calls).toHaveLength(0);
+    expect(calls).toHaveLength(1);
   });
 });

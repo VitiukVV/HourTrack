@@ -19,6 +19,7 @@ import { setTokens } from '@/lib/google/tokenStore';
 import { TOMBSTONE_TTL_DAYS } from '@/lib/sync/retention';
 import { buildSnapshot } from '@/lib/sync/snapshot';
 
+import { FakeDrive } from './fakeDrive';
 import { SyncManager } from './SyncManager';
 import { ENTRY_NOT_SYNCABLE } from '@/features/calendar-sync/buildEvent';
 
@@ -419,10 +420,15 @@ describe('SyncManager', () => {
     await createEntry(db, entry('good', 60));
     const isInsert = (url: string, init?: RequestInit) =>
       url.includes('/calendars/cal-1/events') && init?.method === 'POST';
-    const { fetchImpl } = makeFetch([
+    const calendar = makeFetch([
       { match: isInsert, response: jsonResponse(200, { id: 'ev-good' }) },
       { match: isInsert, response: jsonResponse(200, { id: 'ev-bad' }) },
     ]);
+    const drive = new FakeDrive();
+    const fetchImpl = ((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/calendar/v3')
+        ? calendar.fetchImpl(input, init)
+        : drive.fetchImpl(input, init)) as typeof fetch;
     const retryDelay = vi.fn(() => 0);
     const mgr = new SyncManager({
       database: db,
@@ -440,7 +446,7 @@ describe('SyncManager', () => {
     await mgr.enqueue({ op: 'createCalendarEvent', entityType: 'entry', entityId: 'good' });
     await mgr.flushNow();
 
-    expect(await db.syncQueue.filter((r) => r.op !== 'pushDataJson').count()).toBe(0);
+    expect(await db.syncQueue.count()).toBe(0);
     expect(await db.entries.get('bad')).toMatchObject({
       syncStatus: 'error',
       syncError: ENTRY_NOT_SYNCABLE,

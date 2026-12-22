@@ -350,18 +350,21 @@
     "resyncPartial": "Completado: {{succeeded}} ok, {{failed}} con error.",
     "resyncFailed": "Falló la re-sincronización.",
     "resyncSummary": "{{succeeded}} ok, {{failed}} con error de {{total}}.",
-    "disconnect": "Desconectar Calendario",
-    "disconnectConfirm": "¿Desconectar Google Calendar? Los eventos existentes permanecerán; las nuevas entradas no se sincronizarán.",
-    "disconnectConfirmCta": "Desconectar",
-    "disconnected": "Calendario desconectado.",
-    "disconnectFailed": "No se pudo desconectar el calendario. Inténtalo de nuevo.",
+    "disconnect": "Desactivar calendario",
+    "disconnectConfirm": "¿Desactivar Google Calendar en todos tus dispositivos? Los eventos existentes se conservan; los cambios nuevos llegarán al calendario cuando lo actives de nuevo.",
+    "disconnectConfirmCta": "Desactivar",
+    "disconnected": "Calendario desactivado.",
     "syncError": "Error de sincronización",
     "syncErrorAuth": "La sesión de Google ha caducado — pulsa Reintentar o vuelve a iniciar sesión en Ajustes",
     "retrySync": "Reintentar",
     "retryQueued": "Reintento en cola — sincronizando en breve.",
     "signInRequired": "Inicia sesión con Google para activar la sincronización del Calendario.",
     "reconsentRequired": "Se revocó el acceso al Calendario. Inicia sesión de nuevo para reanudar.",
-    "syncErrorEntryInvalid": "Este registro no puede ir al calendario: indica una duración de al menos 1 minuto y un horario dentro del mismo día"
+    "syncErrorEntryInvalid": "Este registro no puede ir al calendario: indica una duración de al menos 1 minuto y un horario dentro del mismo día",
+    "switchFailed": "No se pudo cambiar el calendario. Inténtalo de nuevo.",
+    "turnOn": "Activar calendario",
+    "turnedOn": "Calendario activado.",
+    "off": "Desactivado. Los cambios esperan aquí y llegarán al calendario cuando lo actives."
   },
   "reports": {
     "period": {
@@ -633,6 +636,7 @@
         "items": [
           "Con la sesión de Google iniciada, tus datos se sincronizan entre dispositivos por Google Drive; si hay conflicto, gana la última edición.",
           "Los registros aparecen como eventos en un calendario HourTrack aparte en Google Calendar.",
+          "«Desactivar calendario» en Ajustes detiene los eventos en todos tus dispositivos; lo que cambie mientras tanto se envía al activarlo de nuevo.",
           "Las copias de seguridad se hacen a mano o solas con el intervalo que elijas: Ajustes → Datos.",
           "Restaura una copia desde la lista de instantáneas: los datos actuales se sustituyen tras confirmar."
         ]
@@ -647,6 +651,16 @@
       }
     },
     "releases": {
+      "v1_14_0": {
+        "title": "Calendario sin duplicados",
+        "items": [
+          "Editar un registro en otro dispositivo ya no crea un segundo evento en Google Calendar.",
+          "Un cambio hecho en un dispositivo ya no se pierde cuando otro sincroniza el mismo registro con el calendario.",
+          "Al eliminar un registro se elimina su evento, sea cual sea el dispositivo.",
+          "«Desactivar calendario» en Ajustes ahora lo desactiva de verdad en todos tus dispositivos; «Activar calendario» envía todo lo que cambió mientras tanto.",
+          "HourTrack abierto en dos ventanas ya no envía el mismo cambio dos veces."
+        ]
+      },
       "v1_13_1": {
         "title": "Pagos más precisos y registros sin sorpresas",
         "items": [

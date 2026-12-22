@@ -95,7 +95,7 @@ export async function updateEntry(
   patch: Partial<Omit<Entry, 'id' | 'createdAt'>>,
 ): Promise<Entry> {
   // S31 (UR-31-4): atomic get→merge→put — a Calendar sync stamp
-  // (googleEventId/syncStatus) and a concurrent user edit can't clobber each
+  // (`stampCalendarLink`) and a concurrent user edit can't clobber each
   // other, the classic "lost googleEventId → orphaned event".
   return patchRow(db.entries, id, patch, 'updateEntry: entry not found');
 }
@@ -122,21 +122,4 @@ export async function deleteEntry(
     date: existing.date,
     googleEventId: existing.googleEventId,
   };
-}
-
-/**
- * Settings → disconnect Google Calendar: reset every entry's Calendar-sync
- * fields so a reconnect (possibly to a different calendar) re-syncs from
- * scratch. Remote events are NOT deleted — the locked safety decision.
- *
- * Deliberately no `updatedAt` stamp: these are this device's link to its
- * calendar, not a user edit, and must not win an LWW merge against a real
- * edit made elsewhere. Returns how many entries changed.
- */
-export async function resetCalendarSyncFields(db: HourTrackDB): Promise<number> {
-  return db.transaction('rw', db.entries, () =>
-    db.entries
-      .filter((e) => e.googleEventId !== null || e.syncStatus !== 'pending' || e.syncError !== null)
-      .modify({ googleEventId: null, syncStatus: 'pending', syncError: null }),
-  );
 }

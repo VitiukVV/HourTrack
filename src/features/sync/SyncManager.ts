@@ -52,6 +52,7 @@ import {
   handleUpdateReminderEvent,
   UnsyncableEntryError,
 } from '@/features/calendar-sync/calendarOps';
+import { calendarEventIdFor } from '@/features/calendar-sync/calendarEventId';
 
 /**
  * SyncManager — the singleton orchestrator that ties Dexie writes to Drive.
@@ -71,7 +72,7 @@ import {
  *      device remembers, download + validate + LWW merge + apply first, then
  *      upload the merged snapshot. `pullNow()` runs the same cycle without a
  *      requested upload (it still uploads when the remote lacks local rows).
- *      Pulls and flushes share one lock, so they never overlap.
+ *      Pulls and flushes share one lock, across tabs too, so they never overlap.
  *   5. Offline awareness — the manager listens to `online` / `offline`
  *      window events. When offline, `flush()` returns early without
  *      touching the queue; rows wait in Dexie until reconnect.
@@ -132,6 +133,8 @@ export interface SyncManagerOptions {
    * than use fake timers, which deadlock with fake-indexeddb.
    */
   computeRetryDelay?: (attempts: number) => number;
+  /** Web Locks, shared by every tab of the app. Defaults to `navigator.locks`. */
+  locks?: LockManager;
 }
 
 const DATA_FILE_NAME = 'data.json' as const;
@@ -199,6 +202,12 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/** The event a delete op is for: the id its row knew, else the one it would have been given. */
+function deletedEventId(row: SyncQueueRow): string | undefined {
+  const known = row.payload?.googleEventId as string | null | undefined;
+  return known ?? (row.entityId ? calendarEventIdFor(row.entityId) : undefined);
+}
+
 interface CycleResult {
   outcome: 'created' | 'pulled' | 'unchanged';
   conflictCount: number;
@@ -230,6 +239,7 @@ export class SyncManager {
   private readonly attachWindowListeners: boolean;
   /** Backoff policy — see `SyncManagerOptions.computeRetryDelay`. */
   private readonly computeRetryDelay: (attempts: number) => number;
+  private readonly locks: LockManager | undefined;
 
   /** In-flight (or lock-queued) flush promise — null when none is pending. */
   private flushInFlight: Promise<void> | null = null;
@@ -300,6 +310,7 @@ export class SyncManager {
         return tokens?.scope ?? null;
       });
     this.computeRetryDelay = opts.computeRetryDelay ?? nextRetryDelay;
+    this.locks = opts.locks ?? (typeof navigator === 'undefined' ? undefined : navigator.locks);
     this.attachWindowListeners = opts.attachWindowListeners ?? true;
     if (this.attachWindowListeners && typeof window !== 'undefined') {
       this.installWindowListeners();
@@ -480,11 +491,32 @@ export class SyncManager {
     return run;
   }
 
-  /** Run `task` once every earlier lock holder has settled. */
+  /** Run `task` once every earlier lock holder, in this tab and others, has settled. */
   private exclusive<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.lockTail.then(task, task);
+    const locked = () => this.acrossTabs(task);
+    const run = this.lockTail.then(locked, locked);
     this.lockTail = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * Two tabs share one queue (spec 019): the second reads it only after the
+   * first is done, so an op never runs twice. A browser without Web Locks, or
+   * one that refuses the lock, falls back to the per-tab lock alone.
+   */
+  private async acrossTabs<T>(task: () => Promise<T>): Promise<T> {
+    if (!this.locks) return task();
+    let started = false;
+    try {
+      return await this.locks.request(`hourtrack-sync:${this.resolveDatabase().name}`, () => {
+        started = true;
+        return task();
+      });
+    } catch (err) {
+      if (started) throw err;
+      console.warn('[SyncManager] cross-tab lock unavailable:', err);
+      return task();
+    }
   }
 
   private async runPull(force: boolean): Promise<PullResult> {
@@ -503,9 +535,12 @@ export class SyncManager {
 
       const database = this.resolveDatabase();
       const withAuthRetry = this.makeAuthRetry(token);
+      const calendarWasOff = await this.isCalendarOff(database);
       const result = await withAuthRetry((t) =>
         this.syncCycle(database, t, { push: false, force }),
       );
+      // Turned on again on another device: let this one's held ops go.
+      if (calendarWasOff && !(await this.isCalendarOff(database))) this.scheduleFlush();
       this.clearPullError();
       if (this.updateRequired) {
         // A supported file again: let the held-back pushes go.
@@ -599,7 +634,7 @@ export class SyncManager {
     }
 
     const database = this.resolveDatabase();
-    const rows = this.runnable(await getReadySyncQueueRows(database));
+    const rows = await this.runnable(database, await getReadySyncQueueRows(database));
     if (rows.length === 0) {
       this.settleStatus();
       return;
@@ -642,13 +677,14 @@ export class SyncManager {
 
     let flushError: string | undefined;
 
-    if (pushRows.length > 0) {
+    const push = async (rowsToPush: SyncQueueRow[]): Promise<void> => {
+      if (rowsToPush.length === 0) return;
       try {
         await withAuthRetry((token) => this.syncCycle(database, token, { push: true }));
         // A full cycle succeeded, so an earlier pull failure is over.
         this.pullError = null;
         // All coalesced rows are cleared on a single successful push.
-        for (const r of pushRows) {
+        for (const r of rowsToPush) {
           if (r.id !== undefined) {
             await deleteSyncQueueRow(database, r.id);
           }
@@ -659,11 +695,13 @@ export class SyncManager {
           // reschedule, no backoff — until a supported file is read again.
           this.markUpdateRequired(err);
         } else {
-          flushError = errorMessage(err);
-          await this.rescheduleRows(database, pushRows, flushError);
+          const msg = errorMessage(err);
+          flushError = flushError ?? msg;
+          await this.rescheduleRows(database, rowsToPush, msg);
         }
       }
-    }
+    };
+    await push(pushRows);
 
     if (calendarRows.length > 0) {
       // Defensive: ensure the user actually granted the Calendar scope before
@@ -674,9 +712,23 @@ export class SyncManager {
         flushError = flushError ?? 'Calendar scope not granted';
         await this.rescheduleRows(database, calendarRows, 'Calendar scope not granted');
       } else {
+        // Other devices need a new event id, but the push above has already gone:
+        // queue another one at once (a crash must not lose it), run it below.
+        let eventIdChanged = false;
+        let pushQueued = false;
+        const queuePush = async () => {
+          if (!eventIdChanged || pushQueued) return;
+          await enqueueSyncOp(database, { op: 'pushDataJson' });
+          pushQueued = true;
+        };
         for (const r of calendarRows) {
           try {
-            await withAuthRetry((token) => this.dispatchCalendarOp(r, token, database));
+            await withAuthRetry((token) =>
+              this.dispatchCalendarOp(r, token, database, () => {
+                eventIdChanged = true;
+              }),
+            );
+            await queuePush();
             if (r.id !== undefined) {
               await deleteSyncQueueRow(database, r.id);
             }
@@ -690,7 +742,13 @@ export class SyncManager {
             const msg = errorMessage(err);
             flushError = flushError ?? msg;
             await this.rescheduleRows(database, [r], msg);
+            // A bulk op may have changed ids before it failed.
+            await queuePush();
           }
+        }
+        if (pushQueued && !this.updateRequired) {
+          const ready = await getReadySyncQueueRows(database);
+          await push(ready.filter((r) => r.op === 'pushDataJson'));
         }
       }
     }
@@ -710,9 +768,9 @@ export class SyncManager {
     // schedule another drain. This does NOT tight-loop: rows either succeed
     // (deleted) or fail (rescheduled to a FUTURE `nextAttemptAt`, so they are
     // no longer "ready"), so the chain terminates when genuine new work drains.
-    // Held-back pushes (update required) are excluded, or they would re-run
+    // Held-back rows (update required, calendar off) are excluded, or they would re-run
     // this flush every debounce interval.
-    const remaining = this.runnable(await getReadySyncQueueRows(database));
+    const remaining = await this.runnable(database, await getReadySyncQueueRows(database));
     if (remaining.length > 0) {
       this.setStatus('syncing');
       this.scheduleFlush();
@@ -735,9 +793,17 @@ export class SyncManager {
     }
   }
 
-  /** Queue rows a flush may run now — `pushDataJson` is held back while an update is required. */
-  private runnable(rows: SyncQueueRow[]): SyncQueueRow[] {
-    return this.updateRequired ? rows.filter((r) => r.op !== 'pushDataJson') : rows;
+  /**
+   * Queue rows a flush may run now: `pushDataJson` is held back while an update
+   * is required, calendar ops while the user has the calendar turned off.
+   */
+  private async runnable(database: HourTrackDB, rows: SyncQueueRow[]): Promise<SyncQueueRow[]> {
+    const calendarOff = await this.isCalendarOff(database);
+    return rows.filter((r) => (r.op === 'pushDataJson' ? !this.updateRequired : !calendarOff));
+  }
+
+  private async isCalendarOff(database: HourTrackDB): Promise<boolean> {
+    return (await getSettings(database))?.calendarOff ?? false;
   }
 
   /**
@@ -768,7 +834,7 @@ export class SyncManager {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;
     }
-    const pending = this.runnable(await database.syncQueue.toArray());
+    const pending = await this.runnable(database, await database.syncQueue.toArray());
     if (pending.length === 0) return;
     const soonest = Math.min(...pending.map((r) => r.nextAttemptAt ?? 0));
     // Floor at the base delay: a row whose `nextAttemptAt` is already in the
@@ -792,11 +858,13 @@ export class SyncManager {
     row: SyncQueueRow,
     accessToken: string,
     database: HourTrackDB,
+    onEventIdChange: () => void,
   ): Promise<void> {
     const opts = {
       accessToken,
       database,
       fetchImpl: this.fetchImpl,
+      onEventIdChange,
     };
     switch (row.op) {
       case 'createCalendarEvent': {
@@ -810,7 +878,7 @@ export class SyncManager {
         return;
       }
       case 'deleteCalendarEvent': {
-        const googleEventId = (row.payload?.googleEventId as string | undefined) ?? null;
+        const googleEventId = deletedEventId(row);
         if (!googleEventId) return;
         await handleDeleteCalendarEvent(googleEventId, opts);
         return;
@@ -831,7 +899,7 @@ export class SyncManager {
         return;
       }
       case 'deleteReminderEvent': {
-        const googleEventId = (row.payload?.googleEventId as string | undefined) ?? null;
+        const googleEventId = deletedEventId(row);
         if (!googleEventId) return;
         await handleDeleteReminderEvent(googleEventId, opts);
         return;

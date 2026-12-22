@@ -350,18 +350,21 @@
     "resyncPartial": "Re-sync finished: {{succeeded}} succeeded, {{failed}} failed.",
     "resyncFailed": "Re-sync failed unexpectedly.",
     "resyncSummary": "{{succeeded}} succeeded, {{failed}} failed of {{total}}.",
-    "disconnect": "Disconnect Calendar",
-    "disconnectConfirm": "Disconnect Google Calendar? Existing events in your calendar will be left in place; new entries will no longer be synced.",
-    "disconnectConfirmCta": "Disconnect",
-    "disconnected": "Calendar disconnected.",
-    "disconnectFailed": "Could not disconnect the calendar. Please try again.",
+    "disconnect": "Turn off calendar",
+    "disconnectConfirm": "Turn off Google Calendar on all your devices? Existing events stay; new changes will reach the calendar once you turn it on again.",
+    "disconnectConfirmCta": "Turn off",
+    "disconnected": "Calendar turned off.",
     "syncError": "Sync error",
     "syncErrorAuth": "Google sign-in expired — tap “Retry sync” or sign in again in Settings",
     "retrySync": "Retry sync",
     "retryQueued": "Retry queued — syncing shortly.",
     "signInRequired": "Sign in with Google to enable Calendar sync.",
     "reconsentRequired": "Calendar access was revoked. Sign in again to resume Calendar sync.",
-    "syncErrorEntryInvalid": "This entry can’t go to the calendar: set a duration of at least 1 minute and a time within one day"
+    "syncErrorEntryInvalid": "This entry can’t go to the calendar: set a duration of at least 1 minute and a time within one day",
+    "switchFailed": "Could not switch the calendar. Please try again.",
+    "turnOn": "Turn on calendar",
+    "turnedOn": "Calendar turned on.",
+    "off": "Turned off. Changes wait here and will reach the calendar once you turn it on."
   },
   "reports": {
     "period": {
@@ -633,6 +636,7 @@
         "items": [
           "Once signed in with Google, your data syncs between devices through Google Drive; when edits clash, the latest one wins.",
           "Entries appear as events in a separate HourTrack calendar in Google Calendar.",
+          "«Turn off calendar» in Settings stops calendar events on all your devices; what changes meanwhile is sent when you turn it on again.",
           "Backups are made by hand or automatically at the interval you choose: Settings → Data.",
           "Restore a backup from the list of snapshots — current data is replaced after you confirm."
         ]
@@ -647,6 +651,16 @@
       }
     },
     "releases": {
+      "v1_14_0": {
+        "title": "Calendar without duplicates",
+        "items": [
+          "Editing an entry on another device no longer creates a second event in Google Calendar.",
+          "An edit made on one device is no longer lost when another device syncs the same entry with the calendar.",
+          "Deleting an entry removes its event whichever device you do it on.",
+          "«Turn off calendar» in Settings now really turns it off, on all your devices; «Turn on calendar» sends everything that changed meanwhile.",
+          "HourTrack open in two windows no longer sends the same change twice."
+        ]
+      },
       "v1_13_1": {
         "title": "More accurate Payments and no surprise entries",
         "items": [

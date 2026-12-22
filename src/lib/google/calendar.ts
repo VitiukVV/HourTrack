@@ -39,6 +39,10 @@ export interface CalendarListEntry {
  * `timeZone` causes silent ±Nh drift bugs.
  */
 export interface CalendarEventInput {
+  /** Insert only: an id chosen by the app (see `calendarEventIdFor`); 409 when taken. */
+  id?: string;
+  /** Patch only: `'confirmed'` brings back an event deleted earlier. */
+  status?: 'confirmed';
   summary: string;
   /** Time-bound event start (floating wall-clock + explicit timeZone). */
   start: { dateTime: string; timeZone: string };

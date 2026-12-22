@@ -39,6 +39,7 @@ export {
   createEntry,
   updateEntry,
   deleteEntry,
+  stampCalendarLink,
   // payments
   getAllPayments,
   listPaymentsByPeriod,
@@ -71,7 +72,6 @@ export {
   // settings
   getSettings,
   updateSettings,
-  disconnectCalendar,
   // sync queue
   enqueueSyncOp,
   getReadySyncQueueRows,
