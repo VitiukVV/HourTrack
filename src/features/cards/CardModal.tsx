@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import type { Card } from '@/shared/types';
-import { changeRate } from '@/shared/utils';
 
 import {
   Dialog,
@@ -78,13 +77,18 @@ export function CardModal(props: CardModalProps) {
             color: payload.color,
             defaultDurationMin: payload.defaultDurationMin,
             defaultStartMinutes: payload.defaultStartMinutes,
-            rateType: payload.rateType,
-            hourlyRate: payload.hourlyRate ?? null,
-            fixedTotal: payload.fixedTotal ?? null,
-            monthlyTotal: payload.monthlyTotal ?? null,
             defaultNote: payload.defaultNote ?? null,
-            ...(rateChange && changeRate(props.card, payload, rateChange.from)),
           },
+          // Unchanged, the rate stays out: this form may show an older one.
+          ...(rateChange && {
+            newRate: {
+              rateType: payload.rateType,
+              hourlyRate: payload.hourlyRate,
+              fixedTotal: payload.fixedTotal,
+              monthlyTotal: payload.monthlyTotal,
+              from: rateChange.from,
+            },
+          }),
         });
       }
     } catch (err) {

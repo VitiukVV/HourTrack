@@ -14,7 +14,8 @@ vi.mock('./useCards', () => ({
 const toastError = vi.fn();
 vi.mock('sonner', () => ({ toast: { error: (msg: string) => toastError(msg) } }));
 
-import type { Card } from '@/shared/types';
+import type { Card, CardRate } from '@/shared/types';
+import { changeRate } from '@/shared/utils';
 
 import { CardModal } from './CardModal';
 
@@ -98,7 +99,14 @@ describe('CardModal — a new rate (spec 021)', () => {
   const save = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: /^Save$/i }));
   };
-  const patch = () => updateMutateAsync.mock.calls[0]?.[0].patch as Partial<Card>;
+  /** The card as saved: what the mutation does with the stored row. */
+  const saved = (stored: Card = card) => {
+    const { patch, newRate } = updateMutateAsync.mock.calls[0]?.[0] as {
+      patch: Partial<Card>;
+      newRate?: CardRate & { from: string | null };
+    };
+    return { ...stored, ...patch, ...(newRate && changeRate(stored, newRate, newRate.from)) };
+  };
 
   it('asks for the date, previews the history and keeps the old rate before it', async () => {
     const user = await editRate('15');
@@ -109,7 +117,7 @@ describe('CardModal — a new rate (spec 021)', () => {
     expect(screen.getByTestId('card-rate-history')).toHaveTextContent('10.01.2027');
     await save(user);
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(patch()).toMatchObject({
+    expect(saved()).toMatchObject({
       hourlyRate: 15,
       previousRates: [{ ...rate, before: '2027-01-10' }],
     });
@@ -120,7 +128,7 @@ describe('CardModal — a new rate (spec 021)', () => {
     await user.click(screen.getByLabelText(/all entries/i));
     await save(user);
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(patch()).toMatchObject({ hourlyRate: 15, previousRates: [] });
+    expect(saved()).toMatchObject({ hourlyRate: 15, previousRates: [] });
   });
 
   it('starts a monthly rate on the 1st and says so', async () => {
@@ -135,7 +143,7 @@ describe('CardModal — a new rate (spec 021)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('01.01.2027');
     await save(user);
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(patch().previousRates?.[0]?.before).toBe('2027-01-01');
+    expect(saved().previousRates?.[0]?.before).toBe('2027-01-01');
   });
 
   it('does not save without a valid date', async () => {
@@ -146,12 +154,13 @@ describe('CardModal — a new rate (spec 021)', () => {
     expect(updateMutateAsync).not.toHaveBeenCalled();
   });
 
-  it('asks nothing and leaves the history alone when the rate is the same', async () => {
+  it('asks nothing and keeps a rate another device set while the form was open', async () => {
     const user = userEvent.setup();
     render(<CardModal open mode="edit" card={card} onOpenChange={vi.fn()} />);
     expect(screen.queryByLabelText('New rate applies from')).toBeNull();
     await save(user);
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
-    expect(patch()).not.toHaveProperty('previousRates');
+    const fresh = { ...card, hourlyRate: 15, previousRates: [{ ...rate, before: '2027-01-01' }] };
+    expect(saved(fresh as Card)).toMatchObject(fresh);
   });
 });

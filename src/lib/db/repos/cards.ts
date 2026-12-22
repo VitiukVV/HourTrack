@@ -4,7 +4,7 @@ import { isValidHexColor } from '@/lib/ui/colors';
 import { isIsoDateString } from '@/lib/utils/date';
 
 import type { HourTrackDB, TombstoneRow } from '../schema';
-import { nowIso } from '../mutate';
+import { nowIso, stampAfter } from '../mutate';
 import { compareCardsForDisplay, nextCardPosition } from './cardOrder';
 import { clearTombstone } from './tombstones';
 
@@ -149,6 +149,8 @@ export async function getCardById(db: HourTrackDB, id: string): Promise<Card | u
  * (the UI path) the card is appended to the end of the row; supplied it is
  * honoured verbatim, which is what a Drive-snapshot restore needs.
  */
+export type CardPatch = Partial<Omit<Card, 'id' | 'createdAt'>>;
+
 export type CardCreateInput = Omit<Card, 'createdAt' | 'updatedAt' | 'position'> &
   Partial<Pick<Card, 'position'>>;
 
@@ -171,12 +173,13 @@ export async function createCard(db: HourTrackDB, input: CardCreateInput): Promi
 /**
  * Apply a partial patch and stamp a fresh `updatedAt`. Throws if the card
  * does not exist, or if the resulting merged shape violates the card
- * invariants (see `assertCardShape`).
+ * invariants (see `assertCardShape`). Pass a function when the patch depends on
+ * the row as it is stored now, not as some form read it earlier.
  */
 export async function updateCard(
   db: HourTrackDB,
   id: string,
-  patch: Partial<Omit<Card, 'id' | 'createdAt'>>,
+  change: CardPatch | ((stored: Card) => CardPatch),
 ): Promise<Card> {
   // S31 (UR-31-4): get→merge→put runs in ONE `rw` transaction so a concurrent
   // read-modify-write (a sync stamp vs a user edit, cross-tab or during a
@@ -187,7 +190,8 @@ export async function updateCard(
   return db.transaction('rw', db.cards, async () => {
     const existing = await db.cards.get(id);
     if (!existing) throw new Error(`updateCard: card not found: ${id}`);
-    const next: Card = { ...existing, ...patch, id, updatedAt: nowIso() };
+    const patch = typeof change === 'function' ? change(existing) : change;
+    const next: Card = { ...existing, ...patch, id, updatedAt: stampAfter(existing.updatedAt) };
     // Only assert the shape if the patch actually touches invariant-bearing
     // fields. This keeps archive/restore reachable for cleanup even when a
     // legacy or Drive-restored card has a stale shape (e.g. an off-palette
@@ -274,14 +278,11 @@ export async function deleteCardPermanently(db: HourTrackDB, id: string): Promis
     'rw',
     [db.cards, db.entries, db.payments, db.monthAdjustments, db.shoppingItems, db.tombstones],
     async () => {
-      const orphanedEntryIds = await db.entries.where('cardId').equals(id).primaryKeys();
-      const orphanedPaymentIds = await db.payments.where('cardId').equals(id).primaryKeys();
-      const orphanedAdjustmentIds = await db.monthAdjustments
-        .where('cardId')
-        .equals(id)
-        .primaryKeys();
-      const orphanedShoppingIds = await db.shoppingItems.where('cardId').equals(id).primaryKeys();
-      const deletedAt = nowIso();
+      const card = await db.cards.get(id);
+      const entries = await db.entries.where('cardId').equals(id).toArray();
+      const payments = await db.payments.where('cardId').equals(id).toArray();
+      const adjustments = await db.monthAdjustments.where('cardId').equals(id).toArray();
+      const shoppingItems = await db.shoppingItems.where('cardId').equals(id).toArray();
       await db.entries.where('cardId').equals(id).delete();
       await db.payments.where('cardId').equals(id).delete();
       await db.monthAdjustments.where('cardId').equals(id).delete();
@@ -289,32 +290,22 @@ export async function deleteCardPermanently(db: HourTrackDB, id: string): Promis
       await db.cards.delete(id);
       // Tombstones for the cascade so remote devices propagate the same
       // delete instead of treating the absence as "not yet synced".
-      const tombstoneRows: TombstoneRow[] = [
-        { entityId: id, entityType: 'card', deletedAt },
-        ...orphanedEntryIds.map((entryId): TombstoneRow => ({
-          entityId: String(entryId),
-          entityType: 'entry',
-          deletedAt,
-        })),
-        ...orphanedPaymentIds.map((paymentId): TombstoneRow => ({
-          entityId: String(paymentId),
-          entityType: 'payment',
-          deletedAt,
-        })),
-        ...orphanedAdjustmentIds.map((adjustmentId): TombstoneRow => ({
-          entityId: String(adjustmentId),
-          entityType: 'monthAdjustment',
-          deletedAt,
-        })),
-        ...orphanedShoppingIds.map((itemId): TombstoneRow => ({
-          entityId: String(itemId),
-          entityType: 'shoppingItem',
-          deletedAt,
-        })),
-      ];
-      if (tombstoneRows.length > 0) {
-        await db.tombstones.bulkPut(tombstoneRows);
-      }
+      const tombstonesFor = (
+        entityType: TombstoneRow['entityType'],
+        rows: { id: string; updatedAt: string }[],
+      ): TombstoneRow[] =>
+        rows.map((row) => ({
+          entityId: row.id,
+          entityType,
+          deletedAt: stampAfter(row.updatedAt),
+        }));
+      await db.tombstones.bulkPut([
+        { entityId: id, entityType: 'card', deletedAt: stampAfter(card?.updatedAt) },
+        ...tombstonesFor('entry', entries),
+        ...tombstonesFor('payment', payments),
+        ...tombstonesFor('monthAdjustment', adjustments),
+        ...tombstonesFor('shoppingItem', shoppingItems),
+      ]);
     },
   );
 }

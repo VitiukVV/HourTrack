@@ -25,5 +25,5 @@ export {
   eachDayInRange,
   formatLocalDate,
 } from './date-range';
-export { changeRate, rateAmount, rateOn, rateStart, sameRate } from './rates';
+export { changeRate, rateAmount, rateOn, rateStart, sameRate, sameRateHistory } from './rates';
 export { currentPeriod, isPeriodString, shiftPeriod } from './period';

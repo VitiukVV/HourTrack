@@ -2,7 +2,7 @@ import type { Card } from '@/shared/types';
 
 import { CARD_POSITION_SPACING, compareCardIds } from '../schema';
 import type { HourTrackDB } from '../schema';
-import { nowIso } from '../mutate';
+import { stampAfter } from '../mutate';
 
 // Card display order (001-cards-order-colors): ranks, the comparator and moves.
 
@@ -108,7 +108,6 @@ export async function reorderCard(
       (prev != null && Math.abs(position - prev.position) < CARD_POSITION_MIN_GAP) ||
       (next != null && Math.abs(next.position - position) < CARD_POSITION_MIN_GAP);
 
-    const now = nowIso();
     if (tooTight) {
       // Renumber the whole active row to the canonical spacing, in the
       // order the user just asked for. Archived cards keep their ranks —
@@ -116,13 +115,16 @@ export async function reorderCard(
       const reordered = [...without.slice(0, target), moved, ...without.slice(target)];
       await Promise.all(
         reordered.map((card, index) =>
-          db.cards.update(card.id, { position: index * CARD_POSITION_SPACING, updatedAt: now }),
+          db.cards.update(card.id, {
+            position: index * CARD_POSITION_SPACING,
+            updatedAt: stampAfter(card.updatedAt),
+          }),
         ),
       );
       return target * CARD_POSITION_SPACING;
     }
 
-    await db.cards.update(cardId, { position, updatedAt: now });
+    await db.cards.update(cardId, { position, updatedAt: stampAfter(moved.updatedAt) });
     return position;
   });
 }

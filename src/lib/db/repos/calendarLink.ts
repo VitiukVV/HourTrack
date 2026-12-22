@@ -3,7 +3,7 @@ import type { Table } from 'dexie';
 import type { CalendarLink } from '@/lib/sync/calendarLink';
 
 import type { HourTrackDB } from '../schema';
-import { nowIso } from '../mutate';
+import { stampAfter } from '../mutate';
 
 export type CalendarLinkPatch = Partial<Omit<CalendarLink, 'calendarStampedAt'>>;
 
@@ -30,7 +30,7 @@ export async function stampCalendarLink(
     if (!eventIdChanged && next.syncStatus === row.syncStatus && next.syncError === row.syncError) {
       return false;
     }
-    await table.put({ ...next, calendarStampedAt: nowIso() });
+    await table.put({ ...next, calendarStampedAt: stampAfter(row.calendarStampedAt) });
     return eventIdChanged;
   });
 }

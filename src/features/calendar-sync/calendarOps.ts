@@ -148,8 +148,8 @@ async function insertEventWithRecovery(
 /**
  * Update a known event. A 404 may mean this device still points at a calendar
  * that was deleted and replaced (spec 019): then update the event in the
- * replacement, or add it there. Returns the event's id. Throws `CalendarNotFoundError` when only the
- * event is gone.
+ * replacement, or add it there. Returns the event's id. Throws
+ * `CalendarNotFoundError` when only the event is gone.
  */
 async function patchEventWithRecovery(
   calendarId: string,
@@ -449,7 +449,8 @@ export async function handleBulkUpdateCardEvents(
     // One check for the whole card, so its events are not all reported missing
     // when it is the calendar that was deleted (spec 019).
     const api = { accessToken: opts.accessToken, fetchImpl: opts.fetchImpl };
-    if (!(await calendarExists(calendarId, api))) {
+    const replaced = !(await calendarExists(calendarId, api));
+    if (replaced) {
       const lookup = { ...opts, database: db, forceRecreate: true };
       calendarId =
         mode === 'patch'
@@ -465,18 +466,19 @@ export async function handleBulkUpdateCardEvents(
       try {
         if (mode === 'patch') {
           const payload = buildEvent(entry, card, entries);
-          await patchEvent(calendarId, entry.googleEventId!, payload, {
-            accessToken: opts.accessToken,
-            fetchImpl: opts.fetchImpl,
-          });
+          let googleEventId = entry.googleEventId!;
+          try {
+            await patchEvent(calendarId, googleEventId, payload, api);
+          } catch (err) {
+            // The old calendar took its events with it: add them to the new one.
+            if (!replaced || !(err instanceof CalendarNotFoundError)) throw err;
+            googleEventId = (await insertOrAdopt(calendarId, entry.id, payload, opts)).id;
+          }
           await stamp(
             db,
             'entries',
             entry.id,
-            {
-              syncStatus: 'synced',
-              syncError: null,
-            },
+            { googleEventId, syncStatus: 'synced', syncError: null },
             opts,
           );
         } else {

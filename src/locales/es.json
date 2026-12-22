@@ -681,6 +681,14 @@
       }
     },
     "releases": {
+      "v1_16_1": {
+        "title": "Más fiable tras restaurar",
+        "items": [
+          "Los cambios hechos después de restaurar una copia ya no desaparecen, aunque el reloj de un dispositivo vaya adelantado.",
+          "El evento de un registro restaurado se queda en el calendario aunque otro dispositivo fuera a quitarlo.",
+          "Si se borró el calendario HourTrack en Google, al cambiar una tarjeta sus eventos pasan al nuevo calendario."
+        ]
+      },
       "v1_16_0": {
         "title": "Acceso y sincronización más seguros",
         "items": [

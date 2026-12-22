@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DriveSnapshot, Entry } from '@/shared/types';
+import type { Card, DriveSnapshot, Entry, PastRate } from '@/shared/types';
+import { changeRate } from '@/shared/utils';
 
 import { HourTrackDB } from '@/lib/db/schema';
 import {
@@ -20,6 +21,7 @@ import {
 import { SCOPE_CALENDAR_APP_CREATED, SCOPE_DRIVE_APPDATA } from '@/lib/google/config';
 
 import { applySnapshot, buildSnapshot } from '@/lib/sync/snapshot';
+import { validateSnapshot } from '@/lib/sync/validateSnapshot';
 
 import { FakeCalendar } from './fakeCalendar';
 import { FakeDrive } from './fakeDrive';
@@ -543,5 +545,94 @@ describe('spec 020 — a restore other devices cannot undo', () => {
     await b.pull();
     expect(await state(a)).toEqual([[ENTRY_ID, 60]]);
     expect(await state(b)).toEqual([[ENTRY_ID, 60]]);
+
+    // Every restored row now carries a stamp ahead of the clock; later writes still win.
+    await updateEntry(a.db, ENTRY_ID, { durationMin: 90 });
+    await a.run();
+    await b.pull();
+    expect(await state(b)).toEqual([[ENTRY_ID, 90]]);
+    await deleteEntry(b.db, ENTRY_ID);
+    await b.run();
+    await a.pull();
+    expect(await state(a)).toEqual([]);
+    expect(await state(b)).toEqual([]);
+  });
+
+  it('keeps the event when the other device still had its delete queued', async () => {
+    const { b, restore } = await restoredWorld();
+    await deleteEntry(b.db, ENTRY_ID);
+    await tick();
+    await restore();
+    await b.run(deleted(EVENT_ID));
+    expect(await state(b)).toEqual([[ENTRY_ID, 60]]);
+    expect(calendar.live().map((e) => e.id)).toEqual([EVENT_ID]);
+  });
+
+  it('sends nothing for a card whose rate history did not change', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await updateCard(a.db, 'card-1', { previousRates: [] });
+    await a.run(created);
+    const past = { rateType: 'hourly', hourlyRate: 10, fixedTotal: null, monthlyTotal: null };
+    for (const previousRates of [[], [{ ...past, before: '2026-01-01' }]] as PastRate[][]) {
+      await updateCard(a.db, 'card-1', { previousRates });
+      const same = JSON.parse(JSON.stringify(await buildSnapshot(a.db))) as DriveSnapshot;
+      const checked = validateSnapshot(same);
+      if (!checked.ok) throw new Error('invalid snapshot');
+      await applySnapshot(checked.snapshot, a.db);
+      expect(await a.db.syncQueue.count()).toBe(0);
+      expect((await a.db.cards.get('card-1'))?.previousRates).toEqual(previousRates);
+    }
+  });
+
+  it('still removes the event of a reminder that is done', async () => {
+    const a = await device();
+    await updateSettings(a.db, { hourtrackCalendarId: 'cal-1' });
+    await createReminder(a.db, {
+      id: 'r1',
+      text: 'Pay',
+      dueDate: '2099-01-01',
+      dueMinutes: 600,
+      doneAt: '2026-12-01T00:00:00.000Z',
+      googleEventId: 'ev-r1',
+      syncStatus: 'synced',
+      syncError: null,
+      notifiedAt: null,
+    });
+    const op = { op: 'deleteReminderEvent', entityType: 'reminder', entityId: 'r1' } as const;
+    await a.manager.enqueue({ ...op, payload: { googleEventId: 'ev-r1' } });
+    await applySnapshot(await buildSnapshot(a.db), a.db);
+    expect(await a.db.syncQueue.toArray()).toMatchObject([
+      { ...op, payload: { googleEventId: 'ev-r1' } },
+    ]);
+  });
+});
+
+describe('spec 021 — a new rate reaches the calendar', () => {
+  const bulk: Op = { op: 'bulkUpdateCardEvents', entityType: 'card', entityId: 'card-1' };
+  const newRate = (card: Card) => changeRate(card, { ...card, hourlyRate: 50 }, '2026-12-11');
+
+  it('each event shows the amount at the rate of its day', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    const later = crypto.randomUUID();
+    await createEntry(a.db, { ...(await a.entry())!, id: later, date: '2026-12-11' });
+    await a.run(created, { ...created, entityId: later });
+    await updateCard(a.db, 'card-1', newRate);
+    await a.run(bulk);
+    expect(calendar.live().map((e) => e.body.summary)).toEqual([
+      'Client | 1h 0m | 20 EUR',
+      'Client | 1h 0m | 50 EUR',
+    ]);
+  });
+
+  it('puts the events into a new calendar when the old one was deleted', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    calendar.removeCalendar('cal-1');
+    await a.run(bulk);
+    expect(calendar.live().map((e) => e.calendarId)).toEqual(['cal-2']);
+    expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
   });
 });

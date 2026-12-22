@@ -22,6 +22,16 @@ export function sameRate(a: CardRate, b: CardRate): boolean {
   return a.rateType === b.rateType && rateAmount(a) === rateAmount(b);
 }
 
+/** The same rate on every day. */
+export function sameRateHistory(a: RatedCard, b: RatedCard): boolean {
+  const [pastA, pastB] = [a.previousRates ?? [], b.previousRates ?? []];
+  return (
+    sameRate(a, b) &&
+    pastA.length === pastB.length &&
+    pastA.every((past, i) => past.before === pastB[i]!.before && sameRate(past, pastB[i]!))
+  );
+}
+
 /**
  * The day a new rate really starts. A monthly rate covers whole months, so a
  * change from or to one moves to the 1st: a month never has two retainers.

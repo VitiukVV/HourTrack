@@ -4,6 +4,7 @@ import type { Card, DriveSnapshot, Entry, Reminder, TombstoneEntityType } from '
 
 import { enqueueSyncOp, isReminderDue, type HourTrackDB, type SyncQueueOp } from '@/lib/db';
 import type { CalendarLink } from '@/lib/sync/calendarLink';
+import { sameRateHistory } from '@/shared/utils';
 
 /** Lets the Drive push (and the reload after a restore) go before the calendar calls. */
 const CALENDAR_OPS_DELAY_MS = 5_000;
@@ -20,11 +21,6 @@ const ENTRY_EVENT_FIELDS = [
 const CARD_EVENT_FIELDS = [
   'name',
   'color',
-  'rateType',
-  'hourlyRate',
-  'fixedTotal',
-  'monthlyTotal',
-  'previousRates',
   'isArchived',
 ] as const satisfies readonly (keyof Card)[];
 const REMINDER_EVENT_FIELDS = [
@@ -105,19 +101,26 @@ export async function replaceWithSnapshot(
         entries[i] = { ...entry, googleEventId: null, syncStatus: 'synced', syncError: null };
         continue;
       }
+      const liveCard = liveCards.get(card.id);
       const changed =
         !live ||
+        !liveCard ||
+        links.has(entry.id) ||
         differs(live, entry, ENTRY_EVENT_FIELDS) ||
-        differs(liveCards.get(card.id), card, CARD_EVENT_FIELDS);
+        differs(liveCard, card, CARD_EVENT_FIELDS) ||
+        !sameRateHistory(liveCard, card);
       if (changed) await queue('updateCalendarEvent', 'entry', entry);
     }
     for (const reminder of reminders) {
       const live = liveReminders.get(reminder.id);
-      if (live && !differs(live, reminder, REMINDER_EVENT_FIELDS)) continue;
+      // A delete cancelled above is decided anew here.
+      const cancelled = links.has(reminder.id);
+      if (live && !cancelled && !differs(live, reminder, REMINDER_EVENT_FIELDS)) continue;
       // A past reminder needs no event; a done one never does.
       if (reminder.doneAt !== null) {
-        if (reminder.googleEventId && !isReminderDue(reminder, new Date())) {
-          await queue('deleteReminderEvent', 'reminder', reminder);
+        const googleEventId = links.get(reminder.id) ?? reminder.googleEventId;
+        if (googleEventId && (cancelled || !isReminderDue(reminder, new Date()))) {
+          await queue('deleteReminderEvent', 'reminder', { ...reminder, googleEventId });
         }
       } else if (live || !isReminderDue(reminder, new Date())) {
         await queue('updateReminderEvent', 'reminder', reminder);
@@ -235,6 +238,6 @@ async function takeOverQueuedDeletes(
   return eventIds;
 }
 
-function differs<T>(a: T | undefined, b: T, fields: readonly (keyof T)[]): boolean {
-  return !a || fields.some((field) => a[field] !== b[field]);
+function differs<T>(a: T, b: T, fields: readonly (keyof T)[]): boolean {
+  return fields.some((field) => a[field] !== b[field]);
 }

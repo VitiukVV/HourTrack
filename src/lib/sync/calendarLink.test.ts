@@ -25,10 +25,10 @@ describe('withNewestLink', () => {
 
   it('a failure on a device that never knew the id does not erase it', () => {
     const failed = link({ syncStatus: 'error', syncError: 'offline', calendarStampedAt: 'T2' });
-    expect(withNewestLink(known, failed)).toMatchObject({
-      googleEventId: 'ev',
-      syncStatus: 'error',
-    });
+    // Whichever row won by `updatedAt`.
+    for (const merged of [withNewestLink(known, failed), withNewestLink(failed, known)]) {
+      expect(merged).toMatchObject({ googleEventId: 'ev', syncStatus: 'error' });
+    }
   });
 
   it('an event known to be gone clears the id', () => {

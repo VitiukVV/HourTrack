@@ -1,7 +1,7 @@
 import type { Language, Settings } from '@/shared/types';
 
 import type { HourTrackDB, SettingsRow } from '../schema';
-import { nowIso } from '../mutate';
+import { stampAfter } from '../mutate';
 
 const SETTINGS_KEY = 'current' as const;
 const SUPPORTED_LANGUAGES = ['uk', 'en', 'es'] as const;
@@ -93,7 +93,7 @@ export async function updateSettings(db: HourTrackDB, patch: Partial<Settings>):
     const base: Settings = existing ? toSettings(existing) : defaultSettings();
     const next: Settings = { ...base, ...patch };
     if (touchesPrefs && !('settingsUpdatedAt' in patch)) {
-      next.settingsUpdatedAt = nowIso();
+      next.settingsUpdatedAt = stampAfter(base.settingsUpdatedAt);
     }
     await db.settings.put({ key: SETTINGS_KEY, ...next });
     return next;

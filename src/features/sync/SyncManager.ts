@@ -11,6 +11,9 @@ import {
   pruneOldTombstones,
   type HourTrackDB,
   type SyncQueueRow,
+  getCardById,
+  getEntryById,
+  getReminderById,
 } from '@/lib/db';
 import {
   createJsonFile,
@@ -200,6 +203,16 @@ function isExpectedPullFailure(err: unknown): boolean {
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * A restore on another device can bring an entry back while its event's delete
+ * still waits here (spec 020): then the event must stay.
+ */
+async function entryWantsEvent(database: HourTrackDB, entryId: string): Promise<boolean> {
+  const entry = await getEntryById(database, entryId);
+  const card = entry && (await getCardById(database, entry.cardId));
+  return card !== undefined && !card.isArchived;
 }
 
 /** The event a delete op is for: the id its row knew, else the one it would have been given. */
@@ -894,6 +907,10 @@ export class SyncManager {
         return;
       }
       case 'deleteCalendarEvent': {
+        if (row.entityId && (await entryWantsEvent(database, row.entityId))) {
+          await handleUpdateCalendarEvent(row.entityId, opts);
+          return;
+        }
         const googleEventId = deletedEventId(row);
         if (!googleEventId) return;
         await handleDeleteCalendarEvent(googleEventId, opts);
@@ -915,6 +932,11 @@ export class SyncManager {
         return;
       }
       case 'deleteReminderEvent': {
+        const reminder = row.entityId ? await getReminderById(database, row.entityId) : undefined;
+        if (reminder && reminder.doneAt === null) {
+          await handleUpdateReminderEvent(reminder.id, opts);
+          return;
+        }
         const googleEventId = deletedEventId(row);
         if (!googleEventId) return;
         await handleDeleteReminderEvent(googleEventId, opts);

@@ -25,17 +25,28 @@ function isLinked(row: object): row is CalendarLink {
  */
 export function withNewestLink<T extends object>(winner: T, other: T): T {
   if (!isLinked(winner) || !isLinked(other)) return winner;
-  if ((other.calendarStampedAt ?? '') <= (winner.calendarStampedAt ?? '')) return winner;
+  if ((other.calendarStampedAt ?? '') <= (winner.calendarStampedAt ?? '')) {
+    const googleEventId = knownEventId(winner, other);
+    return googleEventId === winner.googleEventId ? winner : { ...winner, googleEventId };
+  }
   return {
     ...winner,
-    // A device that never learned the id says `null` too, but only an event
-    // known to be gone is stamped 'synced' without one.
-    googleEventId:
-      other.googleEventId ?? (other.syncStatus === 'synced' ? null : winner.googleEventId),
+    googleEventId: knownEventId(other, winner),
     syncStatus: other.syncStatus,
     syncError: other.syncError,
     calendarStampedAt: other.calendarStampedAt,
   };
+}
+
+/**
+ * The newer link's event id. A device that never learned the id says `null` too
+ * (its call failed), so the older link's id fills in — unless the newer one is
+ * 'synced' without an event: that one is known to be gone.
+ */
+function knownEventId(newer: CalendarLink, older: CalendarLink): string | null {
+  if (newer.googleEventId !== null || newer.syncStatus === 'synced') return newer.googleEventId;
+  // No stamp on either: which one is newer is not known.
+  return newer.calendarStampedAt ? older.googleEventId : null;
 }
 
 type CalendarRef = Pick<Settings, 'hourtrackCalendarId' | 'calendarIdStampedAt'>;

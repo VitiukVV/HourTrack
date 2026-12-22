@@ -681,6 +681,14 @@
       }
     },
     "releases": {
+      "v1_16_1": {
+        "title": "More reliable after a restore",
+        "items": [
+          "Changes made after restoring a backup no longer disappear, even when one device’s clock runs fast.",
+          "The event of a restored entry stays in the calendar even if another device was about to remove it.",
+          "If the HourTrack calendar was deleted in Google, changing a card puts its events into the new calendar."
+        ]
+      },
       "v1_16_0": {
         "title": "Safer sign-in and sync",
         "items": [
