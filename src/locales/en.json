@@ -153,7 +153,16 @@
     },
     "dayCellLabel": "{{date}} — add an entry",
     "viewToggleLabel": "Calendar view",
-    "paid": "Paid"
+    "paid": "Paid",
+    "repeatWeek": {
+      "title": "Repeat last week",
+      "hint": "The ticked entries will be added to the same days of this week.",
+      "taken": "This day already has an entry",
+      "empty": "There are no entries last week to repeat.",
+      "confirm": "Add ({{total}})",
+      "done_one": "{{count}} entry added",
+      "done_other": "{{count}} entries added"
+    }
   },
   "entries": {
     "dayPicker": {
@@ -628,7 +637,8 @@
           "With no active card, tapping a day lets you pick a card or create a new one.",
           "Drag an entry to another day; one tap undoes the move.",
           "The week view lists entries with a weekly total; paid entries are marked.",
-          "The «Cards» button chooses whose entries the calendar shows; «Show all» brings everything back. The choice lasts until you close the app."
+          "The «Cards» button chooses whose entries the calendar shows; «Show all» brings everything back. The choice lasts until you close the app.",
+          "In week view, “Repeat last week” copies the previous week’s entries to the same days; untick the ones you don’t need before saving."
         ]
       },
       "entries": {
@@ -700,6 +710,13 @@
       }
     },
     "releases": {
+      "v1_19_0": {
+        "title": "Repeat last week",
+        "items": [
+          "The calendar’s Week view has a “Repeat last week” button: the previous week’s entries go to the same days.",
+          "You see the whole list before saving: untick what does not repeat. Days that already have an entry are not ticked."
+        ]
+      },
       "v1_18_0": {
         "title": "Month summary for a client",
         "items": [

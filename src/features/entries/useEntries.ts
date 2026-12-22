@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import type { Entry } from '@/shared/types';
 
 import {
+  createEntries,
   createEntry,
   db,
   deleteEntry,
@@ -121,16 +122,31 @@ export function useEntriesByCardQuery(cardId: string | null | undefined): LiveRe
 
 type EntryCreateInput = Omit<Entry, 'createdAt' | 'updatedAt'>;
 
+/** After a new entry is saved: show it and queue its sync. */
+function afterCreate(created: Entry): void {
+  // Spec 017 — a new entry must not vanish behind the calendar filter.
+  // First: a local state update that cannot fail.
+  useCalendarCardFilter.getState().reveal(created.cardId);
+  enqueueEntryPush('create', created.id);
+  enqueueCalendarUpsert('createCalendarEvent', created.id);
+}
+
+/** Spec 025 — several entries at once, all or none. */
+export function useCreateEntriesMutation(): UseMutationResult<Entry[], Error, EntryCreateInput[]> {
+  return useMutation({
+    mutationFn: (inputs: EntryCreateInput[]) => createEntries(db, inputs),
+    onSuccess: (created) => created.forEach(afterCreate),
+    onError: (err) => {
+      console.error('[useEntries] createEntries failed:', err);
+      toast.error(i18n.t('entries.saveFailed'));
+    },
+  });
+}
+
 export function useCreateEntryMutation(): UseMutationResult<Entry, Error, EntryCreateInput> {
   return useMutation({
     mutationFn: (input: EntryCreateInput) => createEntry(db, input),
-    onSuccess: (created) => {
-      // Spec 017 — a new entry must not vanish behind the calendar filter.
-      // First: a local state update that cannot fail.
-      useCalendarCardFilter.getState().reveal(created.cardId);
-      enqueueEntryPush('create', created.id);
-      enqueueCalendarUpsert('createCalendarEvent', created.id);
-    },
+    onSuccess: afterCreate,
     // Hook-level (spec 009): a per-call `onError` only runs for the LATEST
     // `mutate` on the observer, so rapid taps used to lose all but one.
     onError: (err) => {

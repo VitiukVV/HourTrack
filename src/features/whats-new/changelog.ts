@@ -16,6 +16,7 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  { version: '1.19.0', date: '2026-12-22', i18nKey: 'v1_19_0' },
   { version: '1.18.0', date: '2026-12-22', i18nKey: 'v1_18_0' },
   { version: '1.17.0', date: '2026-12-22', i18nKey: 'v1_17_0' },
   { version: '1.16.1', date: '2026-12-22', i18nKey: 'v1_16_1' },

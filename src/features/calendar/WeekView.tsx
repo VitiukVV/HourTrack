@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { isSameDay } from 'date-fns';
+import { CopyPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DndContext, DragOverlay, useDroppable } from '@dnd-kit/core';
 
 import { eachDayInRange, earningsForEntry, formatLocalDate } from '@/shared/utils';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Button } from '@/components/ui/button';
 import { DayPickerModal } from '@/features/entries/DayPickerModal';
 import { EntryEditModal } from '@/features/entries/EntryEditModal';
 import { useDayClickFlow } from '@/features/entries/useDayClickFlow';
@@ -21,6 +23,7 @@ import { usePaymentsByEntry } from '@/features/payments/usePayments';
 import { useEntryDrag } from './useEntryDrag';
 import { weekdayShortNames } from '@/lib/i18n/calendarLocale';
 import { EntryChip } from './EntryChip';
+import { RepeatWeekDialog } from './RepeatWeekDialog';
 import { WeekAgendaView } from './WeekAgendaView';
 
 /**
@@ -59,6 +62,7 @@ export function WeekView() {
   }, [query.data]);
 
   const today = useToday();
+  const [repeatOpen, setRepeatOpen] = useState(false);
 
   const flow = useDayClickFlow({
     cardsById: query.data?.cardsById ?? new Map(),
@@ -90,6 +94,13 @@ export function WeekView() {
 
   return (
     <section data-testid="week-view" className="border-border overflow-hidden rounded-md border">
+      <div className="flex justify-end p-2">
+        <Button type="button" size="sm" variant="outline" onClick={() => setRepeatOpen(true)}>
+          <CopyPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          {t('calendar.repeatWeek.title')}
+        </Button>
+      </div>
+
       {query.isLoading && (
         <div className="text-muted-foreground p-6 text-center text-sm">{t('common.loading')}</div>
       )}
@@ -187,6 +198,10 @@ export function WeekView() {
             ) : null}
           </DragOverlay>
         </DndContext>
+      )}
+
+      {repeatOpen && (
+        <RepeatWeekDialog anchorDate={anchorDate} onClose={() => setRepeatOpen(false)} />
       )}
 
       {flow.pickerDate != null && (

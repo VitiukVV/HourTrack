@@ -89,6 +89,17 @@ export async function createEntry(
   return entry;
 }
 
+/** Several new entries, all or none. */
+export async function createEntries(
+  db: HourTrackDB,
+  inputs: Omit<Entry, 'createdAt' | 'updatedAt'>[],
+): Promise<Entry[]> {
+  const now = nowIso();
+  const entries = inputs.map((input) => ({ ...input, createdAt: now, updatedAt: now }));
+  await db.transaction('rw', db.entries, () => db.entries.bulkAdd(entries));
+  return entries;
+}
+
 export async function updateEntry(
   db: HourTrackDB,
   id: string,

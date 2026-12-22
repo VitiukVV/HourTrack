@@ -4,6 +4,11 @@ import type { Card, Entry } from '@/shared/types';
 
 import i18n from '@/lib/i18n/i18n';
 
+/** Has a duration and ends by midnight; anything else can never become a calendar event. */
+export function fitsInDay(startMinutes: number, durationMin: number): boolean {
+  return durationMin >= 1 && startMinutes + durationMin <= 1440;
+}
+
 /**
  * A new entry from the card's defaults — what every one-tap add creates.
  *
@@ -15,7 +20,7 @@ export function quickAddEntry(
   card: Card,
   date: string,
 ): Omit<Entry, 'createdAt' | 'updatedAt'> | null {
-  if (card.defaultDurationMin < 1 || card.defaultStartMinutes + card.defaultDurationMin > 1440) {
+  if (!fitsInDay(card.defaultStartMinutes, card.defaultDurationMin)) {
     toast.error(i18n.t('entries.quickAddBadCard', { card: card.name }));
     return null;
   }

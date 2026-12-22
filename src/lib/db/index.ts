@@ -37,6 +37,7 @@ export {
   getEntryById,
   getEntriesByCardId,
   getEntriesByCardAndDate,
+  createEntries,
   createEntry,
   updateEntry,
   deleteEntry,

@@ -153,7 +153,17 @@
     },
     "dayCellLabel": "{{date}} — añadir una entrada",
     "viewToggleLabel": "Vista del calendario",
-    "paid": "Pagado"
+    "paid": "Pagado",
+    "repeatWeek": {
+      "title": "Repetir la semana pasada",
+      "hint": "Los registros marcados se añadirán a los mismos días de esta semana.",
+      "taken": "Este día ya tiene un registro",
+      "empty": "No hay registros de la semana pasada que repetir.",
+      "confirm": "Añadir ({{total}})",
+      "done_one": "{{count}} registro añadido",
+      "done_many": "{{count}} registros añadidos",
+      "done_other": "{{count}} registros añadidos"
+    }
   },
   "entries": {
     "dayPicker": {
@@ -628,7 +638,8 @@
           "Sin tarjeta activa, al tocar un día eliges una tarjeta o creas una nueva.",
           "Arrastra un registro a otro día; un toque deshace el traslado.",
           "La vista semanal lista los registros con el total de la semana; los pagados van marcados.",
-          "El botón «Tarjetas» elige de qué tarjetas muestra registros el calendario; «Mostrar todas» lo devuelve todo. La elección dura hasta cerrar la app."
+          "El botón «Tarjetas» elige de qué tarjetas muestra registros el calendario; «Mostrar todas» lo devuelve todo. La elección dura hasta cerrar la app.",
+          "En la vista de semana, «Repetir la semana pasada» copia los registros de la semana anterior a los mismos días; desmarca los que sobren antes de guardar."
         ]
       },
       "entries": {
@@ -700,6 +711,13 @@
       }
     },
     "releases": {
+      "v1_19_0": {
+        "title": "Repetir la semana pasada",
+        "items": [
+          "La vista «Semana» del calendario tiene el botón «Repetir la semana pasada»: los registros de la semana anterior pasan a los mismos días.",
+          "Verás toda la lista antes de guardar: desmarca lo que no se repite. Los días que ya tienen un registro no están marcados."
+        ]
+      },
       "v1_18_0": {
         "title": "Resumen del mes para el cliente",
         "items": [
