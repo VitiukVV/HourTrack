@@ -114,6 +114,10 @@
       "monthly": "{{amount}} EUR/month",
       "since": "{{rate}} — from {{date}}",
       "first": "{{rate}} — at first"
+    },
+    "returnEvents": {
+      "button": "Return events to the calendar ({{total}})",
+      "queued": "The events will appear in the calendar after syncing"
     }
   },
   "calendar": {
@@ -626,7 +630,8 @@
           "Three rate types: hourly (hours × rate), fixed (an amount per entry) and monthly (one amount for each month with at least one entry).",
           "A new rate starts on the date you choose and older entries keep the previous one; the card shows the rate history. A monthly rate changes on the 1st.",
           "Reorder cards by dragging; pick a colour from the set or enter your own.",
-          "Archive a card you no longer need; restore or delete it for good in Settings → Card archive."
+          "Archive a card you no longer need; restore or delete it for good in Settings → Card archive.",
+          "Archiving removes a card’s events from Google Calendar; after restoring it, open the card and tap “Return events to the calendar”."
         ]
       },
       "calendar": {
@@ -710,6 +715,12 @@
       }
     },
     "releases": {
+      "v1_20_0": {
+        "title": "Events back after the archive",
+        "items": [
+          "Restored a card from the archive? Open it and tap “Return events to the calendar” — the events of all its entries appear in Google Calendar again."
+        ]
+      },
       "v1_19_1": {
         "title": "Safer sign-in, more reliable calendar",
         "items": [

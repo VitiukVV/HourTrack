@@ -404,19 +404,22 @@ export async function handleDeleteCalendarEvent(
  * entry — wired by the future `CalendarSection` "Re-sync all entries"
  * progress modal. SyncManager-driven calls pass undefined.
  */
-export interface BulkOpProgress {
+export interface BulkOpOptions {
+  /** Spec 026 — also give an event to entries that have none. */
+  recreateMissing?: boolean;
   onProgress?: (done: number, total: number) => void;
 }
 
 export async function handleBulkUpdateCardEvents(
   cardId: string,
-  opts: CalendarOpOptions & BulkOpProgress,
+  opts: CalendarOpOptions & BulkOpOptions,
 ): Promise<void> {
   return withDb(opts, async (db) => {
     const card = await getCardById(db, cardId);
     if (!card) return; // Card was hard-deleted; tombstone handles cascade.
     const entries = await getEntriesByCardId(db, cardId);
-    const targets = entries.filter((e) => e.googleEventId != null);
+    const recreateMissing = opts.recreateMissing === true && !card.isArchived;
+    const targets = entries.filter((e) => recreateMissing || e.googleEventId != null);
     if (targets.length === 0) {
       opts.onProgress?.(0, 0);
       return;
@@ -486,13 +489,14 @@ export async function handleBulkUpdateCardEvents(
       try {
         if (mode === 'patch') {
           const payload = buildEvent(entry, card, entries);
-          let googleEventId = entry.googleEventId!;
+          let googleEventId = entry.googleEventId;
           try {
+            if (googleEventId === null) throw new CalendarNotFoundError(404);
             await patchEvent(calendarId, googleEventId, payload, api);
           } catch (err) {
             // The old calendar took its events with it: add them to the new one.
             if (!(err instanceof CalendarNotFoundError)) throw err;
-            if (!replaced && !(await shouldReplaceEvent(db, entry))) throw err;
+            if (!recreateMissing && !replaced && !(await shouldReplaceEvent(db, entry))) throw err;
             googleEventId = (await insertOrAdopt(calendarId, entry.id, payload, opts)).id;
           }
           await stamp(

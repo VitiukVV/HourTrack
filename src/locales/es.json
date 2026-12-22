@@ -114,6 +114,10 @@
       "monthly": "{{amount}} EUR/mes",
       "since": "{{rate}} — desde el {{date}}",
       "first": "{{rate}} — al principio"
+    },
+    "returnEvents": {
+      "button": "Devolver los eventos al calendario ({{total}})",
+      "queued": "Los eventos aparecerán en el calendario tras sincronizar"
     }
   },
   "calendar": {
@@ -627,7 +631,8 @@
           "Tres tipos de tarifa: por hora (horas × tarifa), fija (un importe por registro) y mensual (un importe por cada mes con al menos un registro).",
           "La nueva tarifa se aplica desde la fecha que elijas y los registros anteriores conservan la previa; la tarjeta muestra el historial. La tarifa mensual cambia el día 1.",
           "Cambia el orden de las tarjetas arrastrándolas; elige un color del conjunto o escribe el tuyo.",
-          "Archiva la tarjeta que ya no necesites; restáurala o bórrala para siempre en Ajustes → Archivo de tarjetas."
+          "Archiva la tarjeta que ya no necesites; restáurala o bórrala para siempre en Ajustes → Archivo de tarjetas.",
+          "Archivar una tarjeta quita sus eventos de Google Calendar; al restaurarla, ábrela y toca «Devolver los eventos al calendario»."
         ]
       },
       "calendar": {
@@ -711,6 +716,12 @@
       }
     },
     "releases": {
+      "v1_20_0": {
+        "title": "Eventos de vuelta tras el archivo",
+        "items": [
+          "¿Has restaurado una tarjeta del archivo? Ábrela y toca «Devolver los eventos al calendario»: los eventos de todos sus registros vuelven a Google Calendar."
+        ]
+      },
       "v1_19_1": {
         "title": "Inicio de sesión más seguro y calendario más fiable",
         "items": [

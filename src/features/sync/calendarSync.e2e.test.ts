@@ -699,6 +699,24 @@ describe('an event that must not get lost', () => {
     expect((await a.entry())?.googleEventId).toBe(EVENT_ID);
   });
 
+  it('a card out of the archive gets its events back only when asked (spec 026)', async () => {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    await updateCard(a.db, 'card-1', { isArchived: true });
+    await a.run(bulk);
+    expect(calendar.live()).toHaveLength(0);
+    await updateCard(a.db, 'card-1', { isArchived: false });
+    await a.run(bulk);
+    expect(calendar.live()).toHaveLength(0);
+
+    const ask: Op = { ...bulk, payload: { recreateMissing: true } };
+    await a.run(ask);
+    await a.run(ask);
+    expect(calendar.live().map((e) => e.id)).toEqual([EVENT_ID]);
+    expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
+  });
+
   it('an event the user removed in Google is not added again', async () => {
     const a = await device();
     await addCardAndEntry(a.db);

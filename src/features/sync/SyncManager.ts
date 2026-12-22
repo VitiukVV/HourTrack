@@ -918,7 +918,10 @@ export class SyncManager {
       }
       case 'bulkUpdateCardEvents': {
         if (!row.entityId) return;
-        await handleBulkUpdateCardEvents(row.entityId, opts);
+        await handleBulkUpdateCardEvents(row.entityId, {
+          ...opts,
+          recreateMissing: row.payload?.recreateMissing === true,
+        });
         return;
       }
       case 'createReminderEvent': {

@@ -13,6 +13,7 @@ import {
 
 import { CardForm, type CardFormDefaultValues, type RateChange } from './CardForm';
 import type { CardInputParsed } from './cardSchema';
+import { ReturnEventsButton } from './ReturnEventsButton';
 import { useCreateCardMutation, useUpdateCardMutation } from './useCards';
 
 interface CommonProps {
@@ -135,6 +136,7 @@ export function CardModal(props: CardModalProps) {
             {props.mode === 'create' ? t('cards.createCard') : t('cards.editCard')}
           </DialogDescription>
         </DialogHeader>
+        {props.mode === 'edit' && <ReturnEventsButton cardId={props.card.id} />}
         <CardForm
           mode={props.mode}
           defaultValues={defaultValues}

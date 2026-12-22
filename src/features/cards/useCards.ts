@@ -305,18 +305,11 @@ export function useRestoreCardMutation(): UseMutationResult<Card, Error, string>
       enqueueCardPush('update', updated.id);
       // S12 restore-from-archive: the archive cascade deleted all remote
       // events and cleared `googleEventId` for every entry on the card.
-      // Restoring does NOT automatically recreate events — the bulk
-      // handler skips entries with `googleEventId = null`, so the
-      // enqueue below is a no-op in the post-archive state. Events
-      // come back the next time the user edits each entry (the
-      // resulting `updateCalendarEvent` op falls back to a create when
-      // `googleEventId` is null).
-      //
-      // This is intentional v1 behaviour: a "recreate-all-events-on-
-      // restore" path would multiply Calendar API calls on every
-      // accidental archive+restore. S13 followup: add an explicit
-      // "Re-sync this card's events" affordance in the archive UI for
-      // users who want events back immediately.
+      // Restoring does NOT automatically recreate events: that would
+      // multiply Calendar API calls on every accidental archive+restore.
+      // The bulk handler skips entries with `googleEventId = null`, so the
+      // enqueue below is a no-op in the post-archive state. The card editor
+      // offers to bring them back (`ReturnEventsButton`, spec 026).
       //
       // We still enqueue the bulk op so that any entries the user
       // manually re-edited DURING the archived state (which would have

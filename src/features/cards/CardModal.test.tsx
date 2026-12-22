@@ -11,6 +11,7 @@ vi.mock('./useCards', () => ({
   useCreateCardMutation: () => ({ mutateAsync: createMutateAsync, isPending: false }),
   useUpdateCardMutation: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
 }));
+vi.mock('./ReturnEventsButton', () => ({ ReturnEventsButton: () => null }));
 const toastError = vi.fn();
 vi.mock('sonner', () => ({ toast: { error: (msg: string) => toastError(msg) } }));
 
