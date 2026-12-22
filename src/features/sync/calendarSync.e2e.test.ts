@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Entry } from '@/shared/types';
+import type { DriveSnapshot, Entry } from '@/shared/types';
 
 import { HourTrackDB } from '@/lib/db/schema';
 import {
@@ -18,6 +18,8 @@ import {
   updateSettings,
 } from '@/lib/db/queries';
 import { SCOPE_CALENDAR_APP_CREATED, SCOPE_DRIVE_APPDATA } from '@/lib/google/config';
+
+import { applySnapshot, buildSnapshot } from '@/lib/sync/snapshot';
 
 import { FakeCalendar } from './fakeCalendar';
 import { FakeDrive } from './fakeDrive';
@@ -389,5 +391,85 @@ describe('US4 — calendar turned off', () => {
     await b.pull();
     await b.manager.flushNow();
     expect(calendar.live()).toHaveLength(0);
+  });
+});
+
+describe('spec 020 — a restore other devices cannot undo', () => {
+  /** A and B in sync: the backup's entry edited since, plus an entry the backup lacks. */
+  async function restoredWorld() {
+    const a = await device();
+    await addCardAndEntry(a.db);
+    await a.run(created);
+    const backup = JSON.parse(JSON.stringify(await buildSnapshot(a.db))) as DriveSnapshot;
+    await tick();
+    await updateEntry(a.db, ENTRY_ID, { durationMin: 300 });
+    const extra = crypto.randomUUID();
+    await createEntry(a.db, { ...(await a.entry())!, id: extra, googleEventId: null });
+    await a.run(updated, { ...created, entityId: extra });
+    const b = await device();
+    await b.pull();
+    await tick();
+    const restore = async () => {
+      await a.pull();
+      await applySnapshot(backup, a.db);
+      // The calendar ops wait a few seconds for the push; the test does not.
+      await a.db.syncQueue.toCollection().modify({ nextAttemptAt: 0 });
+      await a.run();
+    };
+    return { a, b, extra, restore };
+  }
+  const state = async (d: Device) =>
+    (await d.db.entries.toArray()).map((e) => [e.id, e.durationMin]);
+
+  it('both devices end with exactly the backup, and the calendar follows', async () => {
+    const { a, b, restore } = await restoredWorld();
+    expect(calendar.live()).toHaveLength(2);
+
+    await restore();
+    await b.pull();
+    await a.pull();
+
+    expect(await state(a)).toEqual([[ENTRY_ID, 60]]);
+    expect(await state(b)).toEqual([[ENTRY_ID, 60]]);
+    expect(calendar.live().map((e) => e.body.summary)).toEqual(['Client | 1h 0m | 20 EUR']);
+  });
+
+  it('beats an edit made before it, loses to one made after', async () => {
+    const { b, restore } = await restoredWorld();
+    await updateEntry(b.db, ENTRY_ID, { durationMin: 420 });
+    await tick();
+    await restore();
+    await b.run();
+    expect(await state(b)).toEqual([[ENTRY_ID, 60]]);
+
+    await tick();
+    await updateEntry(b.db, ENTRY_ID, { durationMin: 90 });
+    await b.run();
+    expect(await state(b)).toEqual([[ENTRY_ID, 90]]);
+  });
+
+  it('brings back a deleted entry with one event, even with its delete still queued', async () => {
+    const { a, b, restore } = await restoredWorld();
+    await deleteEntry(a.db, ENTRY_ID);
+    await a.run();
+    await a.manager.enqueue(deleted(EVENT_ID));
+
+    await restore();
+    await b.pull();
+
+    expect(await state(b)).toEqual([[ENTRY_ID, 60]]);
+    expect(calendar.live().map((e) => e.id)).toEqual([EVENT_ID]);
+    expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID, syncStatus: 'synced' });
+  });
+
+  it('wins over a device whose clock runs ahead', async () => {
+    const { a, b, restore } = await restoredWorld();
+    const ahead = new Date(Date.now() + 3_600_000).toISOString();
+    await b.db.entries.update(ENTRY_ID, { durationMin: 480, updatedAt: ahead });
+    await b.run();
+    await restore();
+    await b.pull();
+    expect(await state(a)).toEqual([[ENTRY_ID, 60]]);
+    expect(await state(b)).toEqual([[ENTRY_ID, 60]]);
   });
 });

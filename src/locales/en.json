@@ -651,6 +651,14 @@
       }
     },
     "releases": {
+      "v1_14_1": {
+        "title": "Restoring a backup stays restored",
+        "items": [
+          "After you restore a backup, your other devices switch to it too instead of bringing back the newer data.",
+          "Calendar events follow the restored entries: changed ones are updated, extra ones removed, missing ones added.",
+          "Changes left unsent when you closed the app are sent the next time you open it."
+        ]
+      },
       "v1_14_0": {
         "title": "Calendar without duplicates",
         "items": [

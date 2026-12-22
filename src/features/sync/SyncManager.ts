@@ -535,12 +535,12 @@ export class SyncManager {
 
       const database = this.resolveDatabase();
       const withAuthRetry = this.makeAuthRetry(token);
-      const calendarWasOff = await this.isCalendarOff(database);
       const result = await withAuthRetry((t) =>
         this.syncCycle(database, t, { push: false, force }),
       );
-      // Turned on again on another device: let this one's held ops go.
-      if (calendarWasOff && !(await this.isCalendarOff(database))) this.scheduleFlush();
+      // Work left by an earlier session, a restore, or a calendar turned on again
+      // on another device would otherwise wait for the user's next edit.
+      await this.armRetry(database);
       this.clearPullError();
       if (this.updateRequired) {
         // A supported file again: let the held-back pushes go.

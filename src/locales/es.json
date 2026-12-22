@@ -651,6 +651,14 @@
       }
     },
     "releases": {
+      "v1_14_1": {
+        "title": "La copia restaurada se mantiene",
+        "items": [
+          "Tras restaurar una copia, tus otros dispositivos también pasan a ella en lugar de recuperar los datos más nuevos.",
+          "Los eventos del calendario siguen a los registros restaurados: los cambiados se actualizan, los sobrantes se eliminan y los que faltan se añaden.",
+          "Los cambios que quedaron sin enviar al cerrar la aplicación se envían la próxima vez que la abras."
+        ]
+      },
       "v1_14_0": {
         "title": "Calendario sin duplicados",
         "items": [
