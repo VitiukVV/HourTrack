@@ -7,6 +7,7 @@ import type { Card, Entry } from '@/shared/types';
 import { HourTrackDB } from '@/lib/db/schema';
 import { createCard, createEntry, getCardById, initDB, updateSettings } from '@/lib/db/queries';
 
+import { ENTRY_NOT_SYNCABLE, UnsyncableEntryError } from './buildEvent';
 import {
   handleBulkUpdateCardEvents,
   handleCreateCalendarEvent,
@@ -500,5 +501,36 @@ describe('handleBulkUpdateCardEvents', () => {
     // Card lookup returned undefined — confirm via the public helper for transparency.
     const lookup = await getCardById(db, 'non-existent-card');
     expect(lookup).toBeUndefined();
+  });
+});
+
+describe('an entry that cannot become an event (spec 018)', () => {
+  it('stamps an explained error on create without calling Google', async () => {
+    const card = await createCard(db, makeCard());
+    const entry = await createEntry(db, makeEntry(card.id, { durationMin: 0 }));
+    const { fetchImpl, calls } = makeFetch([]);
+    await expect(
+      handleCreateCalendarEvent(entry.id, { accessToken: 't', database: db, fetchImpl }),
+    ).rejects.toBeInstanceOf(UnsyncableEntryError);
+    expect(calls).toEqual([]);
+    expect(await db.entries.get(entry.id)).toMatchObject({
+      syncStatus: 'error',
+      syncError: ENTRY_NOT_SYNCABLE,
+    });
+  });
+
+  it('does not fail the bulk update of its card', async () => {
+    await updateSettings(db, { hourtrackCalendarId: 'cal-1' });
+    const card = await createCard(db, makeCard());
+    const bad = await createEntry(
+      db,
+      makeEntry(card.id, { durationMin: 0, googleEventId: 'ev-bad' }),
+    );
+    await handleBulkUpdateCardEvents(card.id, {
+      accessToken: 't',
+      database: db,
+      fetchImpl: makeFetch([]).fetchImpl,
+    });
+    expect((await db.entries.get(bad.id))?.syncError).toBe(ENTRY_NOT_SYNCABLE);
   });
 });

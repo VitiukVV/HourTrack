@@ -6,6 +6,7 @@ import type { Card, Entry } from '@/shared/types';
 import { earningsForEntry, formatLocalDate, monthlyEarningsPerEntry } from '@/shared/utils';
 
 import { useAllCardsQuery } from '@/features/cards/useCards';
+import { quickAddEntry } from '@/features/entries/quickAdd';
 import { useCreateEntryMutation, useEntriesByDateQuery } from '@/features/entries/useEntries';
 import { useEntriesInRange } from '@/features/entries/useEntriesInRange';
 import { localeFor } from '@/lib/i18n/calendarLocale';
@@ -81,21 +82,8 @@ export function useDayPageController(date: string) {
   const handlePick = (card: Card) => {
     // `.mutate`, not a fire-and-forget `mutateAsync`: a failed Dexie write
     // used to leave the tap a silent no-op. The hook toasts it (spec 009).
-    createEntry.mutate({
-      id: crypto.randomUUID(),
-      cardId: card.id,
-      date,
-      // S16: copy the card's default start-of-day onto the new entry so the
-      // v2 Entry schema is satisfied. S16b mounts a per-entry override.
-      startMinutes: card.defaultStartMinutes,
-      durationMin: card.defaultDurationMin,
-      useCustomPayment: false,
-      customPayment: null,
-      note: card.defaultNote ?? null,
-      googleEventId: null,
-      syncStatus: 'pending',
-      syncError: null,
-    });
+    const entry = quickAddEntry(card, date);
+    if (entry) createEntry.mutate(entry);
   };
 
   const totalMin = entries.reduce((sum, e) => sum + e.durationMin, 0);

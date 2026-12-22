@@ -116,6 +116,7 @@ describe('CardForm — create mode', () => {
     fireEvent.change(timeInput, { target: { value: '14:30' } });
 
     await user.type(screen.getByLabelText(/Name/i), 'Raquel');
+    await user.type(screen.getByLabelText(/^Hours$/i), '2');
     const rateInput = screen.getByLabelText(/Hourly rate/i);
     await user.clear(rateInput);
     await user.type(rateInput, '25');
@@ -158,6 +159,7 @@ describe('CardForm — create mode', () => {
     render(<CardForm mode="create" onSave={onSave} onCancel={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/Name/i), 'Project');
+    await user.type(screen.getByLabelText(/^Hours$/i), '2');
     // S20 Task 20 — drive the Select to pick Fixed.
     await user.click(screen.getByTestId('cardform-rate-type-trigger'));
     await user.click(screen.getByTestId('cardform-rate-type-option-fixed'));
@@ -179,6 +181,17 @@ describe('CardForm — create mode', () => {
       fixedTotal: 1500,
       monthlyTotal: null,
     });
+  });
+
+  it('does not save a card without a duration and says why (spec 018)', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<CardForm mode="create" onSave={onSave} onCancel={vi.fn()} />);
+    await user.type(screen.getByLabelText(/Name/i), 'Raquel');
+    await user.type(screen.getByLabelText(/Hourly rate/i), '20');
+    await user.click(screen.getByRole('button', { name: /^Save$/i }));
+    expect(await screen.findByText(/between 1 and 1440 minutes/i)).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('Cancel button invokes onCancel without onSave', async () => {
@@ -412,6 +425,7 @@ describe('CardForm — S21 monthly rate type', () => {
     const monthlyInput = screen.getByLabelText(/Monthly total/i);
     await user.clear(monthlyInput);
     await user.type(monthlyInput, '250');
+    await user.type(screen.getByLabelText(/^Hours$/i), '2');
 
     await user.click(screen.getByRole('button', { name: /^Save$/i }));
 
@@ -449,6 +463,7 @@ describe('CardForm — S21 monthly rate type', () => {
     // Fill in name + hourly + color and submit. monthlyTotal in the parsed
     // payload should be null (cleared by the rate-type switch handler).
     await user.type(screen.getByLabelText(/Name/i), 'Bob');
+    await user.type(screen.getByLabelText(/^Hours$/i), '2');
     const hourlyInput = screen.getByLabelText(/Hourly rate/i);
     await user.clear(hourlyInput);
     await user.type(hourlyInput, '20');

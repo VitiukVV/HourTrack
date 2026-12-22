@@ -50,6 +50,7 @@ import {
   handleDeleteReminderEvent,
   handleUpdateCalendarEvent,
   handleUpdateReminderEvent,
+  UnsyncableEntryError,
 } from '@/features/calendar-sync/calendarOps';
 
 /**
@@ -680,6 +681,12 @@ export class SyncManager {
               await deleteSyncQueueRow(database, r.id);
             }
           } catch (err) {
+            if (err instanceof UnsyncableEntryError) {
+              // The entry carries the explanation; an edit enqueues a new op.
+              console.warn('[SyncManager] dropped a calendar op:', err.message);
+              if (r.id !== undefined) await deleteSyncQueueRow(database, r.id);
+              continue;
+            }
             const msg = errorMessage(err);
             flushError = flushError ?? msg;
             await this.rescheduleRows(database, [r], msg);

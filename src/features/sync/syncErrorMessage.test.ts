@@ -32,6 +32,12 @@ describe('syncErrorMessage', () => {
     );
   });
 
+  it('explains an entry that cannot become an event', () => {
+    expect(syncErrorMessage(t, 'ENTRY_NOT_SYNCABLE')).toBe(
+      '<googleCalendar.syncErrorEntryInvalid>',
+    );
+  });
+
   it('shows only the prefix when there is no detail', () => {
     expect(syncErrorMessage(t, null)).toBe('<googleCalendar.syncError>');
   });

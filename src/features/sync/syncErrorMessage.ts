@@ -1,3 +1,5 @@
+import { ENTRY_NOT_SYNCABLE } from '@/features/calendar-sync/buildEvent';
+
 /**
  * User-facing text for a stored sync error (spec 014).
  *
@@ -23,6 +25,7 @@ function isAuthError(error: string | null | undefined): error is string {
 /** A localized replacement for a known error, or `null` to show it as is. */
 function knownErrorText(t: (key: string) => string, error: string | null | undefined) {
   if (error === SYNC_UPDATE_REQUIRED) return t('sync.updateRequired');
+  if (error === ENTRY_NOT_SYNCABLE) return t('googleCalendar.syncErrorEntryInvalid');
   if (isAuthError(error)) return t('googleCalendar.syncErrorAuth');
   return null;
 }

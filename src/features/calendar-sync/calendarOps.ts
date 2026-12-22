@@ -17,7 +17,7 @@ import {
   patchEvent,
 } from '@/lib/google/calendar';
 
-import { buildEvent } from './buildEvent';
+import { buildEvent, ENTRY_NOT_SYNCABLE, UnsyncableEntryError } from './buildEvent';
 import { buildReminderEvent } from './buildReminderEvent';
 import { ensureCalendar } from './ensureCalendar';
 
@@ -148,6 +148,23 @@ async function resolveEventInputs(
   return { entry, card, allCardEntries };
 }
 
+/** `buildEvent`, leaving a user-readable error on an entry that cannot become an event. */
+async function buildEventOrStamp(
+  db: HourTrackDB,
+  entry: Entry,
+  card: Card,
+  allCardEntries: Entry[],
+): Promise<ReturnType<typeof buildEvent>> {
+  try {
+    return buildEvent(entry, card, allCardEntries);
+  } catch (err) {
+    if (err instanceof UnsyncableEntryError) {
+      await stampEntry(db, entry.id, { syncStatus: 'error', syncError: ENTRY_NOT_SYNCABLE });
+    }
+    throw err;
+  }
+}
+
 /**
  * Create a Calendar event for an entry. Stamps `googleEventId` + flips
  * `syncStatus` to `'synced'` (or `'error'` on failure).
@@ -171,7 +188,7 @@ export async function handleCreateCalendarEvent(
       await handleUpdateCalendarEvent(entryId, opts);
       return;
     }
-    const payload = buildEvent(entry, card, allCardEntries);
+    const payload = await buildEventOrStamp(db, entry, card, allCardEntries);
 
     const ensured = await ensureCalendar({
       accessToken: opts.accessToken,
@@ -217,7 +234,7 @@ export async function handleUpdateCalendarEvent(
       await handleCreateCalendarEvent(entryId, opts);
       return;
     }
-    const payload = buildEvent(entry, card, allCardEntries);
+    const payload = await buildEventOrStamp(db, entry, card, allCardEntries);
 
     const ensured = await ensureCalendar({
       accessToken: opts.accessToken,
@@ -396,6 +413,11 @@ export async function handleBulkUpdateCardEvents(
           });
           return;
         }
+        if (err instanceof UnsyncableEntryError) {
+          // Retrying the whole card cannot help this one entry.
+          await stampEntry(db, entry.id, { syncStatus: 'error', syncError: ENTRY_NOT_SYNCABLE });
+          return;
+        }
         const msg = err instanceof Error ? err.message : String(err);
         await stampEntry(db, entry.id, { syncStatus: 'error', syncError: msg });
         if (!firstError) firstError = err;
@@ -566,4 +588,4 @@ export async function handleDeleteReminderEvent(
  * without importing `@/lib/google/calendar` directly. Keeps the handler
  * module the single import surface for "calendar work."
  */
-export { CalendarApiError, CalendarNotFoundError };
+export { CalendarApiError, CalendarNotFoundError, UnsyncableEntryError };

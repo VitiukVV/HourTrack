@@ -162,21 +162,25 @@ export function computeMonthLedger(
 export interface LedgerTotals {
   expected: number;
   received: number;
-  /** `max(expected - received, 0)` — money still owed. */
+  /** Σ per card of `max(expected - received, 0)` — one overpaid card never offsets another. */
   outstanding: number;
 }
 
 export function ledgerTotals(rows: MonthLedgerRow[]): LedgerTotals {
   let expected = 0;
   let received = 0;
+  let outstanding = 0;
   for (const row of rows) {
     expected += row.expected;
     received += row.received;
+    outstanding += Math.max(row.expected - row.received, 0);
   }
   // S31: round the accumulated sums to cents so a month of already-rounded
   // rows can't reintroduce float-addition dust (0.1 + 0.2 !== 0.3), and
   // `outstanding` reads exactly 0 when every card was paid its displayed amount.
-  expected = roundCents(expected);
-  received = roundCents(received);
-  return { expected, received, outstanding: roundCents(Math.max(expected - received, 0)) };
+  return {
+    expected: roundCents(expected),
+    received: roundCents(received),
+    outstanding: roundCents(outstanding),
+  };
 }

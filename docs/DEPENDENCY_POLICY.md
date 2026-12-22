@@ -77,6 +77,7 @@ Before merging any major bump:
   catches up. Current overrides (root `package.json`):
   - `js-yaml@<4.2.0 → >=4.2.0` (via eslint)
   - `@babel/core@<7.29.6 → >=7.29.6` (via @vitejs/plugin-react)
+  - `cross-spawn@<7.1.1 → >=7.1.1 <8` (via eslint)
 
 ## Deferred majors
 

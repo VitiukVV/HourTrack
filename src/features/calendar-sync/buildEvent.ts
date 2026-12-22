@@ -98,6 +98,17 @@ function rateLine(entry: Entry, card: Card): string {
   return `Fixed total: ${card.fixedTotal ?? 0} EUR (proportional split)`;
 }
 
+/** Stored as `syncError`; the UI maps it to `googleCalendar.syncErrorEntryInvalid`. */
+export const ENTRY_NOT_SYNCABLE = 'ENTRY_NOT_SYNCABLE';
+
+/** The entry's own time values cannot form an event: only an edit helps, a retry never does. */
+export class UnsyncableEntryError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnsyncableEntryError';
+  }
+}
+
 export function buildEvent(entry: Entry, card: Card, allCardEntries: Entry[]): CalendarEventInput {
   // Defensive shape check. Schema validation at the form layer already
   // guarantees these invariants on new writes, BUT an entry restored from a
@@ -111,17 +122,17 @@ export function buildEvent(entry: Entry, card: Card, allCardEntries: Entry[]): C
     entry.startMinutes < 0 ||
     entry.startMinutes > 1439
   ) {
-    throw new Error(
+    throw new UnsyncableEntryError(
       `buildEvent: invalid startMinutes (${String(entry.startMinutes)}) on entry ${entry.id}`,
     );
   }
   if (!Number.isInteger(entry.durationMin) || entry.durationMin < 1) {
-    throw new Error(
+    throw new UnsyncableEntryError(
       `buildEvent: invalid durationMin (${String(entry.durationMin)}) on entry ${entry.id}`,
     );
   }
   if (entry.startMinutes + entry.durationMin > 1440) {
-    throw new Error(
+    throw new UnsyncableEntryError(
       `buildEvent: startMinutes (${entry.startMinutes}) + durationMin (${entry.durationMin}) exceeds 1440 on entry ${entry.id}`,
     );
   }

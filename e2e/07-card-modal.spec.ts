@@ -129,6 +129,7 @@ test('a custom colour can be typed, saved, and comes back as the selected swatch
   const hexField = dialog.getByLabel(/hex/i);
   await hexField.fill('#8e24aa');
   // An hourly card needs a rate before the form will submit.
+  await dialog.getByLabel(/^hours$/i).fill('2');
   await dialog.getByLabel(/hourly rate/i).fill('30');
   await dialog.getByRole('button', { name: /save|create/i }).click();
   await expect(dialog).toBeHidden({ timeout: 5_000 });

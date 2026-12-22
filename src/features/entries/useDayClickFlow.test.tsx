@@ -146,6 +146,23 @@ describe('useDayClickFlow', () => {
     });
   });
 
+  it('refuses a card without a duration and says so (spec 018)', async () => {
+    vi.mocked(toast.error).mockClear();
+    const card = await createCard(testDb, makeCardInput({ defaultDurationMin: 0 }));
+    useActiveCardStore.getState().setActiveCardId(card.id);
+    const { result } = renderHook(
+      () => useDayClickFlow({ cardsById: new Map([[card.id, card]]), entriesByCard: new Map() }),
+      { wrapper: wrapper() },
+    );
+
+    await act(async () => {
+      result.current.handleDayClick('2026-05-14');
+    });
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(await testDb.entries.count()).toBe(0);
+  });
+
   // S16b — verifies the active-card click flow prefills startMinutes from
   // the card's defaultStartMinutes (not a fallback / not zero).
   it('handleDayClick copies card.defaultStartMinutes onto the new entry (10:00 → 600)', async () => {

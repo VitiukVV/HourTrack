@@ -99,7 +99,8 @@
       "fixedTotalPositive": "El total fijo debe ser mayor que cero",
       "monthlyTotalRequired": "El total mensual es obligatorio para tarjetas mensuales",
       "monthlyTotalNotNull": "El total mensual debe estar vacío si la tarifa no es mensual",
-      "noteTooLong": "La nota debe tener 500 caracteres o menos"
+      "noteTooLong": "La nota debe tener 500 caracteres o menos",
+      "timeOverflow": "La hora de inicio más la duración pasa de medianoche"
     },
     "restoreFailed": "No se pudo restaurar esta tarjeta. Ábrela, revisa su color y su tarifa e inténtalo de nuevo."
   },
@@ -183,7 +184,8 @@
       "durationPositive": "La duración total debe ser al menos 1 minuto",
       "customPaymentNonNegative": "El pago personalizado debe ser cero o más",
       "noteTooLong": "La nota debe tener 500 caracteres o menos"
-    }
+    },
+    "quickAddBadCard": "La tarjeta «{{card}}» no tiene duración o su horario pasa de medianoche. Corrígela e inténtalo de nuevo."
   },
   "entryEdit": {
     "title": "Editar entrada — {{card}} · {{date}}",
@@ -358,7 +360,8 @@
     "retrySync": "Reintentar",
     "retryQueued": "Reintento en cola — sincronizando en breve.",
     "signInRequired": "Inicia sesión con Google para activar la sincronización del Calendario.",
-    "reconsentRequired": "Se revocó el acceso al Calendario. Inicia sesión de nuevo para reanudar."
+    "reconsentRequired": "Se revocó el acceso al Calendario. Inicia sesión de nuevo para reanudar.",
+    "syncErrorEntryInvalid": "Este registro no puede ir al calendario: indica una duración de al menos 1 minuto y un horario dentro del mismo día"
   },
   "reports": {
     "period": {
@@ -644,6 +647,15 @@
       }
     },
     "releases": {
+      "v1_13_1": {
+        "title": "Pagos más precisos y registros sin sorpresas",
+        "items": [
+          "«Pendiente» en Pagos ahora cuenta la deuda de cada cliente por separado: el pago de más de uno ya no oculta lo que debe otro.",
+          "La tarjeta ahora necesita una duración predeterminada y su horario debe caber en un día, así cada registro llega al calendario.",
+          "Un registro que no puede ser un evento del calendario ahora indica qué corregir.",
+          "Las copias creadas antes de restaurar ya no desplazan a las copias normales."
+        ]
+      },
       "v1_13_0": {
         "title": "Muestra en el calendario solo las tarjetas que necesitas",
         "items": [

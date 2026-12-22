@@ -20,6 +20,8 @@ import { isValidHexColor } from '@/lib/ui/colors';
  *   survive an edit.
  * - defaultDurationMin: 1..1440 (a single day's worth of minutes)
  * - defaultStartMinutes: 0..1439 (minutes since local midnight; S16)
+ * - start + duration <= 1440: quick add copies both onto a new entry, and an
+ *   entry may not run past midnight
  * - rateType + invariants:
  *   - `hourly`  => hourlyRate > 0 (non-null), fixedTotal === null, monthlyTotal === null
  *   - `fixed`   => fixedTotal > 0 (non-null), hourlyRate === null, monthlyTotal === null
@@ -46,15 +48,13 @@ const baseShape = {
     .min(1, 'cards.validation.nameRequired')
     .max(60, 'cards.validation.nameTooLong'),
   color: colorLiteral,
-  // S19 (Task 3): allow `0` as the seeded default in create mode. The
-  // form starts with `hours=0, minutes=0` so the user has to type the
-  // actual duration; we don't reject the initial state outright. Upper
-  // bound stays at 1440 (a single day). The DB-side defensive
-  // `assertCardShape` keeps the same range.
+  // The create form opens at 0 h 0 min on purpose (S19), and validation runs
+  // on submit, so the user has to type a duration. Cards stored before spec
+  // 018 may still hold 0 — loading and sync accept them, quick add does not.
   defaultDurationMin: z
     .number({ error: 'cards.validation.durationPositive' })
     .int('cards.validation.durationPositive')
-    .min(0, 'cards.validation.durationPositive')
+    .min(1, 'cards.validation.durationPositive')
     .max(1440, 'cards.validation.durationPositive'),
   // S16: minutes since local midnight, 00:00 (0) inclusive through 23:59
   // (1439) inclusive. Required field; no default in the schema because the
@@ -127,6 +127,15 @@ export const CardInputSchema = z
         .positive('cards.validation.monthlyTotalRequired'),
     }),
   ])
+  .superRefine((data, ctx) => {
+    if (data.defaultStartMinutes + data.defaultDurationMin > 1440) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['defaultDurationMin'],
+        message: 'cards.validation.timeOverflow',
+      });
+    }
+  })
   .transform((data) => ({
     ...data,
     defaultNote: data.defaultNote === '' ? null : (data.defaultNote ?? null),

@@ -147,13 +147,18 @@ describe('CardInputSchema', () => {
     expect(CardInputSchema.safeParse(baseFixedInput({ fixedTotal: -100 })).success).toBe(false);
   });
 
-  it('accepts defaultDurationMin of 0 (S19: create-mode seed)', () => {
-    // S19 Task 3 relaxed the lower bound from 1 to 0 so the create form's
-    // seeded `hours=0, minutes=0` state parses cleanly. Users still need
-    // to type a non-zero duration in practice; the schema no longer
-    // rejects the initial state outright.
+  it('rejects a card without a duration (spec 018)', () => {
     const result = CardInputSchema.safeParse(baseHourlyInput({ defaultDurationMin: 0 }));
-    expect(result.success).toBe(true);
+    expect(result.error?.issues[0]?.message).toBe('cards.validation.durationPositive');
+  });
+
+  it('rejects a default entry that runs past midnight; ending at 24:00 is fine', () => {
+    const over = baseHourlyInput({ defaultStartMinutes: 1320, defaultDurationMin: 121 });
+    expect(CardInputSchema.safeParse(over).error?.issues[0]?.message).toBe(
+      'cards.validation.timeOverflow',
+    );
+    const exact = baseHourlyInput({ defaultStartMinutes: 1320, defaultDurationMin: 120 });
+    expect(CardInputSchema.safeParse(exact).success).toBe(true);
   });
 
   it('rejects defaultDurationMin of -1 (below the min boundary)', () => {
@@ -201,7 +206,9 @@ describe('CardInputSchema', () => {
     });
 
     it('accepts the upper boundary (1439)', () => {
-      const result = CardInputSchema.safeParse(baseHourlyInput({ defaultStartMinutes: 1439 }));
+      const result = CardInputSchema.safeParse(
+        baseHourlyInput({ defaultStartMinutes: 1439, defaultDurationMin: 1 }),
+      );
       expect(result.success).toBe(true);
     });
 
@@ -258,7 +265,7 @@ describe('CardInputSchema', () => {
       return {
         name: 'Mary',
         color: '#2563EB',
-        defaultDurationMin: 0,
+        defaultDurationMin: 60,
         defaultStartMinutes: 540,
         rateType: 'monthly',
         hourlyRate: null,

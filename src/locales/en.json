@@ -99,7 +99,8 @@
       "fixedTotalPositive": "Fixed total must be greater than zero",
       "monthlyTotalRequired": "Monthly total is required for monthly cards",
       "monthlyTotalNotNull": "Monthly total must be empty unless the card is monthly",
-      "noteTooLong": "Note must be 500 characters or fewer"
+      "noteTooLong": "Note must be 500 characters or fewer",
+      "timeOverflow": "Start time plus duration runs past midnight"
     },
     "restoreFailed": "Could not restore this card. Open it and check its colour and rate, then try again."
   },
@@ -183,7 +184,8 @@
       "durationPositive": "Total duration must be at least 1 minute",
       "customPaymentNonNegative": "Custom payment must be zero or more",
       "noteTooLong": "Note must be 500 characters or fewer"
-    }
+    },
+    "quickAddBadCard": "The card “{{card}}” has no duration, or its time runs past midnight. Fix the card and try again."
   },
   "entryEdit": {
     "title": "Edit entry — {{card}} · {{date}}",
@@ -358,7 +360,8 @@
     "retrySync": "Retry sync",
     "retryQueued": "Retry queued — syncing shortly.",
     "signInRequired": "Sign in with Google to enable Calendar sync.",
-    "reconsentRequired": "Calendar access was revoked. Sign in again to resume Calendar sync."
+    "reconsentRequired": "Calendar access was revoked. Sign in again to resume Calendar sync.",
+    "syncErrorEntryInvalid": "This entry can’t go to the calendar: set a duration of at least 1 minute and a time within one day"
   },
   "reports": {
     "period": {
@@ -644,6 +647,15 @@
       }
     },
     "releases": {
+      "v1_13_1": {
+        "title": "More accurate Payments and no surprise entries",
+        "items": [
+          "“Outstanding” in Payments now counts each client’s debt separately: one client’s overpayment no longer hides what another owes.",
+          "A card now needs a default duration, and its time must fit within one day, so every entry reaches the calendar.",
+          "An entry that can’t become a calendar event now tells you what to fix.",
+          "Copies made before a restore no longer push out regular backups."
+        ]
+      },
       "v1_13_0": {
         "title": "Show only the cards you need on the calendar",
         "items": [

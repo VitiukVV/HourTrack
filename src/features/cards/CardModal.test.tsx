@@ -25,6 +25,7 @@ afterEach(() => {
 async function fillAndSave() {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText(/Name/i), 'Raquel');
+  await user.type(screen.getByLabelText(/^Hours$/i), '2');
   const rate = screen.getByLabelText(/Hourly rate/i);
   await user.clear(rate);
   await user.type(rate, '25');

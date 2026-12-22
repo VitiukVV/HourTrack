@@ -21,6 +21,9 @@ vi.mock('@/features/entries/useEntriesInRange', () => ({
 }));
 vi.mock('@/features/cards/useCards', () => ({ useAllCardsQuery: () => ({ data: [] }) }));
 
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
+import { toast } from 'sonner';
+
 const card = {
   id: 'c1',
   defaultStartMinutes: 600,
@@ -53,5 +56,14 @@ describe('useDayPageController — add entry', () => {
     );
     // No per-call options: a failure is the hook's to report (spec 009).
     expect(createMutate.mock.calls[0]).toHaveLength(1);
+  });
+
+  it('refuses a card without a duration and says so (spec 018)', () => {
+    const { result } = renderHook(() => useDayPageController('2026-05-14'));
+
+    act(() => result.current.handlePick({ ...card, defaultDurationMin: 0 }));
+
+    expect(createMutate).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledTimes(1);
   });
 });
