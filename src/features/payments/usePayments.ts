@@ -4,12 +4,15 @@ import { useMemo } from 'react';
 import { toast } from 'sonner';
 
 import type { Card, Payment } from '@/shared/types';
-import { endOfMonth, formatLocalDate, startOfMonth } from '@/shared/utils';
+import { currentPeriod, endOfMonth, formatLocalDate, startOfMonth } from '@/shared/utils';
 
 import {
   createPayment,
   db,
   deletePayment,
+  getAllEntries,
+  getAllMonthAdjustments,
+  getAllPayments,
   getEntriesByDateRange,
   listEntryLinkedPayments,
   listPaymentsByPeriod,
@@ -20,6 +23,7 @@ import i18n from '@/lib/i18n/i18n';
 import { useAllCardsQuery } from '@/features/cards/useCards';
 import { enqueueSync } from '@/features/sync/enqueueSync';
 
+import { computeDebts, type CardDebt } from './debts';
 import {
   computeMonthLedger,
   ledgerTotals,
@@ -121,6 +125,20 @@ export function useMonthLedger(period: string): {
     isLoading: sources.some((q) => q.isLoading),
     isError: sources.some((q) => q.isError),
   };
+}
+
+/** Spec 023 — unpaid months before the current one, by card. */
+export function useDebts(): { data: CardDebt[] | undefined; isError: boolean } {
+  const cards = useAllCardsQuery(true);
+  const money = useLiveRead('payments:debts', () =>
+    Promise.all([getAllEntries(db), getAllPayments(db), getAllMonthAdjustments(db)]),
+  );
+  const month = currentPeriod();
+  const data = useMemo(
+    () => cards.data && money.data && computeDebts(cards.data, ...money.data, month),
+    [cards.data, money.data, month],
+  );
+  return { data, isError: cards.isError || money.isError };
 }
 
 type PaymentCreateInput = Omit<Payment, 'createdAt' | 'updatedAt'>;

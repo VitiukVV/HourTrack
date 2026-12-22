@@ -537,6 +537,10 @@
     "entry": {
       "markPaid": "Marcar pagado",
       "paid": "Pagado {{amount}} EUR"
+    },
+    "debts": {
+      "title": "Deudas de meses anteriores",
+      "loadError": "No se pudieron cargar las deudas de meses anteriores."
     }
   },
   "reminders": {
@@ -630,7 +634,8 @@
           "Cada fila está pagada, parcial o sin pagar; un mes pasado sin pagar se marca como vencido.",
           "«Recibido» anota importe y fecha; varios pagos parciales del mes se suman, y al tocar la fila ves el historial.",
           "Si un mes se acordó por otro importe, toca el importe esperado y escribe el tuyo: el calculado sigue a la vista y «Volver al calculado» lo restablece.",
-          "Desde una fila puedes crear un recordatorio para cobrar."
+          "Desde una fila puedes crear un recordatorio para cobrar.",
+          "«Deudas de meses anteriores» muestra quién debe todavía y de qué meses; toca un mes para abrirlo."
         ]
       },
       "shopping": {
@@ -681,6 +686,13 @@
       }
     },
     "releases": {
+      "v1_17_0": {
+        "title": "Deudas de meses anteriores",
+        "items": [
+          "La página de pagos tiene una línea nueva, «Deudas de meses anteriores», con el total.",
+          "Ábrela para ver los meses sin pagar de cada cliente y toca un mes para ir a él."
+        ]
+      },
       "v1_16_1": {
         "title": "Más fiable tras restaurar",
         "items": [

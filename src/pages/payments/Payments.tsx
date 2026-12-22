@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/EmptyState';
+import { DebtsList } from '@/features/payments/DebtsList';
 import { PaymentRow } from '@/features/payments/PaymentRow';
 import { PaymentsHeader } from '@/features/payments/PaymentsHeader';
 import { usePaymentsStore } from '@/features/payments/paymentsStore';
@@ -14,6 +15,7 @@ import { useMonthLedger } from '@/features/payments/usePayments';
  * Layout:
  *   - `<PaymentsHeader />` — month navigation + Expected/Received/Outstanding
  *     rollup strip.
+ *   - `<DebtsList />` — unpaid past months (spec 023), when there are any.
  *   - one `<PaymentRow />` per ledger item (card with ≥1 entry OR ≥1 payment
  *     this month), each expandable to its payment history.
  *
@@ -32,6 +34,7 @@ export function PaymentsPage() {
       </header>
 
       <PaymentsHeader totals={ledger.data?.totals} />
+      <DebtsList />
 
       {ledger.isLoading ? (
         <p className="text-muted-foreground text-sm" data-testid="payments-loading">

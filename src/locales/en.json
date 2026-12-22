@@ -537,6 +537,10 @@
     "entry": {
       "markPaid": "Mark paid",
       "paid": "Paid {{amount}} EUR"
+    },
+    "debts": {
+      "title": "Debts for past months",
+      "loadError": "Could not load the debts for past months."
     }
   },
   "reminders": {
@@ -630,7 +634,8 @@
           "Each row is paid, partial or unpaid; an unpaid past month is marked overdue.",
           "«Mark received» records an amount and date; several partial payments in a month add up, and tapping the row shows the history.",
           "If a month was agreed at a different amount, tap the expected amount and enter yours — the calculated one stays visible, and «Reset to calculated» brings it back.",
-          "From a row you can set a reminder to collect the money."
+          "From a row you can set a reminder to collect the money.",
+          "“Debts for past months” shows who still owes and for which months; tap a month to open it."
         ]
       },
       "shopping": {
@@ -681,6 +686,13 @@
       }
     },
     "releases": {
+      "v1_17_0": {
+        "title": "Debts for past months",
+        "items": [
+          "The Payments page has a new line, “Debts for past months”, with the total.",
+          "Open it to see each client’s unpaid months, and tap a month to go to it."
+        ]
+      },
       "v1_16_1": {
         "title": "More reliable after a restore",
         "items": [
