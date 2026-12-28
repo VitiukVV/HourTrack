@@ -78,6 +78,53 @@ function pushMarker(id: number): void {
   const next: Record<string, unknown> = { ...current, __modalId: id };
   if (typeof current.idx === 'number') next.idx = current.idx + 1;
   window.history.pushState(next, '');
+  markerStack.push(id);
+}
+
+/** Markers this module has on the history stack, bottom to top. */
+let markerStack: number[] = [];
+
+/**
+ * Markers of guards torn down in the current tick.
+ *
+ * `history.back()` lands asynchronously, so popping right in the cleanup is a
+ * race: a guard mounted in the same commit (one modal replacing another, or
+ * StrictMode's effect re-run) pushes its marker first, and the late `popstate`
+ * then closes the NEW modal. The pop therefore waits one microtask, and a guard
+ * that starts before it takes the top entry over instead.
+ *
+ * Waiting also lets modals that close together (a dirty editor and its "Discard
+ * changes?" confirm) be popped together: their cleanups run parent first, while
+ * the child's marker still covers the parent's.
+ */
+const releasedMarkers = new Set<number>();
+
+function popReleased(): void {
+  const top = markerStack.at(-1);
+  let count = 0;
+  if (top !== undefined && isModalMarker(window.history.state, top)) {
+    while (releasedMarkers.has(markerStack.at(-1 - count) ?? -1)) count += 1;
+  }
+  markerStack = markerStack.filter((id) => !releasedMarkers.has(id));
+  releasedMarkers.clear();
+  if (count > 0) window.history.go(-count);
+}
+
+function releaseMarker(id: number): void {
+  if (releasedMarkers.size === 0) queueMicrotask(popReleased);
+  releasedMarkers.add(id);
+}
+
+/** Take a just-released top entry over, or push a new one. */
+function claimMarker(id: number): void {
+  const top = markerStack.at(-1);
+  if (top !== undefined && releasedMarkers.has(top) && isModalMarker(window.history.state, top)) {
+    releasedMarkers.delete(top);
+    markerStack[markerStack.length - 1] = id;
+    window.history.replaceState({ ...window.history.state, __modalId: id }, '');
+    return;
+  }
+  pushMarker(id);
 }
 
 /** One modal's live guard: its marker id and whether the entry is still up. */
@@ -103,7 +150,7 @@ export function useModalBackButton(active: boolean, onBack: () => void): void {
     // `pushState` adds a new entry on top of the browser history without
     // changing the URL — the user's address bar stays put while we get a
     // back-able state to consume.
-    pushMarker(entry.id);
+    claimMarker(entry.id);
 
     const handlePopState = () => {
       // After back-button: history.state is the *new* top. If it's no longer
@@ -112,6 +159,7 @@ export function useModalBackButton(active: boolean, onBack: () => void): void {
       if (isModalMarker(window.history.state, entry.id)) return;
       // The browser already consumed our entry — don't pop it again on cleanup.
       entry.pushed = false;
+      markerStack = markerStack.filter((id) => id !== entry.id);
       onBackRef.current();
     };
     window.addEventListener('popstate', handlePopState);
@@ -120,13 +168,12 @@ export function useModalBackButton(active: boolean, onBack: () => void): void {
       window.removeEventListener('popstate', handlePopState);
       if (entryRef.current === entry) entryRef.current = null;
       // Modal closed by a UI action (Save / Cancel / X) — our marker is still
-      // on top of history. Pop it so the user's back button doesn't land on
-      // a "ghost" entry that feels like a no-op. If the marker is NOT on
-      // top, the modal closed *because* of a popstate (back-button) and the
-      // entry is already gone — nothing to do.
-      if (entry.pushed && isModalMarker(window.history.state, entry.id)) {
+      // in history. Pop it so the user's back button doesn't land on a
+      // "ghost" entry that feels like a no-op. After a popstate (back-button)
+      // `pushed` is false: the entry is already gone — nothing to do.
+      if (entry.pushed) {
         entry.pushed = false;
-        window.history.back();
+        releaseMarker(entry.id);
       }
     };
   }, [active]);
