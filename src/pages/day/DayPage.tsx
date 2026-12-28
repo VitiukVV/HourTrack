@@ -79,9 +79,11 @@ function DayPageBody({ date }: DayPageBodyProps) {
     <section data-testid="day-page" className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Button asChild variant="ghost" size="sm">
+          <Button asChild variant="ghost" size="sm" className="-ml-3">
             <Link to="/">{t('dayPage.back')}</Link>
           </Button>
+          {/* Phones: the two day steps share the second row. */}
+          <div className="basis-full sm:hidden" />
           <Button asChild variant="outline" size="sm">
             <Link to={`/day/${prevDate}`}>{t('dayPage.previousDay')}</Link>
           </Button>

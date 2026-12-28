@@ -56,9 +56,9 @@
     "colorHex": "Hex",
     "colorContrastWarning": "The card name may be hard to read on this colour (contrast {{ratio}}:1, below 4.5:1). You can still use it.",
     "defaultStartTime": "Default start time",
-    "defaultDuration": "default duration",
-    "hours": "hours",
-    "minutes": "minutes",
+    "defaultDuration": "Default duration",
+    "hours": "Hours",
+    "minutes": "Minutes",
     "endTime": "End time",
     "rateType": "Rate type",
     "hourly": "Hourly",
@@ -188,8 +188,8 @@
     "endTime": "End time",
     "editor": {
       "date": "Date",
-      "hours": "hours",
-      "minutes": "minutes",
+      "hours": "Hours",
+      "minutes": "Minutes",
       "useCustomPayment": "Custom payment",
       "customPaymentAmount": "Amount (EUR)",
       "customPaymentHint": "Bypasses hours × rate",
@@ -375,7 +375,8 @@
     "backupError": "Backup failed",
     "autoBackupFailed": "An automatic backup to Google Drive failed. The app will try again later; you can also create one now in Settings.",
     "retry": "Retry",
-    "signInRequired": "Sign in with Google to back up to Drive."
+    "signInRequired": "Sign in with Google to back up to Drive.",
+    "preRestore": "before restore"
   },
   "googleCalendar": {
     "connected": "Connected to \"{{calendarName}}\" calendar",
@@ -722,6 +723,16 @@
       }
     },
     "releases": {
+      "v1_20_1": {
+        "title": "Easier to read",
+        "items": [
+          "Week view on a computer: the client’s name, time, duration and amount no longer overlap.",
+          "Dark theme: red text, date and time icons and dark cards are now clearly visible.",
+          "Backups in the restore list show your local time.",
+          "On a phone, the calendar header, the card archive and long reminders fit the screen.",
+          "The welcome tour appears only on the calendar and no longer covers the card form."
+        ]
+      },
       "v1_20_0": {
         "title": "Events back after the archive",
         "items": [

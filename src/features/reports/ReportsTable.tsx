@@ -109,7 +109,7 @@ export function ReportsTable({ byEntry }: ReportsTableProps) {
                     backgroundColor: card.color,
                     color: getReadableTextColor(card.color),
                   }}
-                  className="inline-flex w-20 items-center justify-center truncate rounded-full px-2.5 py-0.5 text-xs font-medium md:w-32"
+                  className="inset-ring-foreground/15 inline-block w-20 truncate rounded-full px-2.5 py-0.5 text-center align-middle text-xs font-medium inset-ring md:w-32"
                   title={card.name}
                 >
                   {card.name}

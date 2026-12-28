@@ -4,7 +4,7 @@ import { CopyPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DndContext, DragOverlay, useDroppable } from '@dnd-kit/core';
 
-import { eachDayInRange, earningsForEntry, formatLocalDate } from '@/shared/utils';
+import { eachDayInRange, earningsForEntry, formatLocalDate, isRetainerEntry } from '@/shared/utils';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
@@ -171,13 +171,18 @@ export function WeekView() {
                     {dayEntries.map((entry) => {
                       const card = query.data!.cardsById.get(entry.cardId);
                       const cardEntries = query.data!.entriesByCard.get(entry.cardId) ?? [];
-                      const earnings = card ? earningsForEntry(entry, card, cardEntries) : 0;
+                      // A retainer is paid per month: a "0.00 EUR" on its entry reads as unpaid work.
+                      const earnings =
+                        card && !isRetainerEntry(entry, card)
+                          ? earningsForEntry(entry, card, cardEntries)
+                          : undefined;
                       return (
                         <EntryChip
                           key={entry.id}
                           entry={entry}
                           card={card}
                           variant="row"
+                          stacked
                           earningsEur={earnings}
                           onEdit={handleEntryEdit}
                           dragEnabled

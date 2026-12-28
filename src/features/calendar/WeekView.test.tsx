@@ -144,6 +144,18 @@ describe('WeekView', () => {
     });
   });
 
+  it('shows no amount on an entry covered by a monthly retainer', async () => {
+    const card = await createCard(
+      testDb,
+      makeCardInput({ name: 'Retainer', rateType: 'monthly', hourlyRate: null, monthlyTotal: 300 }),
+    );
+    await createEntry(testDb, makeEntryInput(card.id, '2026-05-13'));
+    renderWeek();
+    const col = await screen.findByTestId('week-day-2026-05-13');
+    await waitFor(() => expect(col.textContent).toContain('Retainer'));
+    expect(col.textContent).not.toContain('EUR');
+  });
+
   it('renders DD.MM in column headers', async () => {
     renderWeek();
     const col = await screen.findByTestId('week-day-2026-05-11');

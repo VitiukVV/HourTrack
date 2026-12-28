@@ -46,7 +46,7 @@ export function WhatsNewPage() {
   return (
     <section data-testid="whats-new-page" className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
-        <Button asChild variant="ghost" size="sm" className="w-fit">
+        <Button asChild variant="ghost" size="sm" className="-ml-3 w-fit">
           <Link to="/settings">{t('whatsNew.back')}</Link>
         </Button>
         <h1 className="text-2xl font-semibold tracking-tight">{t('whatsNew.pageTitle')}</h1>

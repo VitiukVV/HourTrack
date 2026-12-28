@@ -1,7 +1,10 @@
+import { format } from 'date-fns';
+
 import type { DriveSnapshot } from '@/shared/types';
 
 import { db as defaultDb, getSettings, updateSettings, type HourTrackDB } from '@/lib/db';
 import { createJsonFile, deleteFile, listFiles, type DriveFileMeta } from '@/lib/google/drive';
+import { DATE_FORMAT } from '@/lib/utils/date';
 import { buildSnapshot } from '@/lib/sync/snapshot';
 
 /**
@@ -64,6 +67,16 @@ export function formatPreRestoreFilename(date: Date): string {
   // suffix so files sort cleanly next to the regular cadenced backups.
   const safe = iso.replace(/[:]/g, '').replace(/\..+Z$/, 'Z');
   return `${PRE_RESTORE_PREFIX}${safe}.json`;
+}
+
+/**
+ * `DD.MM.YYYY HH:MM` in LOCAL time for a backup's filename, or `null` when the
+ * name carries no timestamp. Both filename formats above are stamped in UTC.
+ */
+export function formatBackupFileTime(name: string): string | null {
+  const m = name.match(/(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})/);
+  if (!m) return null;
+  return format(new Date(`${m[1]}T${m[2]}:${m[3]}:00Z`), `${DATE_FORMAT} HH:mm`);
 }
 
 export interface BackupFile {

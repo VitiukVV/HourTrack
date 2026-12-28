@@ -56,7 +56,7 @@ export function ArchivedCardsList({ onDeletePermanently }: ArchivedCardsListProp
   return (
     <ul className="divide-border divide-y" data-testid="archived-cards-list">
       {cards.map((card) => (
-        <li key={card.id} className="flex items-center justify-between gap-2 py-2">
+        <li key={card.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
           <div className="flex items-center gap-2">
             {/* S19 Task 13 — drop the dot; render the card as a small */}
             {/* full-color pill with readable text. */}
@@ -65,7 +65,7 @@ export function ArchivedCardsList({ onDeletePermanently }: ArchivedCardsListProp
                 backgroundColor: card.color,
                 color: getReadableTextColor(card.color),
               }}
-              className="inline-flex max-w-[10rem] truncate rounded-full px-2.5 py-0.5 text-xs font-medium"
+              className="inset-ring-foreground/15 inline-block max-w-[10rem] truncate rounded-full px-2.5 py-0.5 text-xs font-medium inset-ring"
               title={card.name}
             >
               {card.name}

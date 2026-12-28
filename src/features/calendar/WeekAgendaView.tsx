@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useDroppable } from '@dnd-kit/core';
 
-import { eachDayInRange, earningsForEntry, formatDuration, formatLocalDate } from '@/shared/utils';
+import {
+  eachDayInRange,
+  earningsForEntry,
+  formatDuration,
+  formatLocalDate,
+  isRetainerEntry,
+} from '@/shared/utils';
 import type { Card, Entry } from '@/shared/types';
 
 import { Button } from '@/components/ui/button';
@@ -231,7 +237,11 @@ export function WeekAgendaView({
                     {dayEntries.map((entry) => {
                       const card = cardsById.get(entry.cardId);
                       const cardEntries = entriesByCard.get(entry.cardId) ?? [];
-                      const earnings = card ? earningsForEntry(entry, card, cardEntries) : 0;
+                      // A retainer is paid per month: a "0.00 EUR" on its entry reads as unpaid work.
+                      const earnings =
+                        card && !isRetainerEntry(entry, card)
+                          ? earningsForEntry(entry, card, cardEntries)
+                          : undefined;
                       return (
                         <EntryChip
                           key={entry.id}

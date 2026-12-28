@@ -56,9 +56,9 @@
     "colorHex": "Hex",
     "colorContrastWarning": "El nombre de la tarjeta puede costar de leer sobre este color (contraste {{ratio}}:1, por debajo de 4.5:1). Aun así puedes usarlo.",
     "defaultStartTime": "Hora de inicio predeterminada",
-    "defaultDuration": "duración predeterminada",
-    "hours": "horas",
-    "minutes": "minutos",
+    "defaultDuration": "Duración predeterminada",
+    "hours": "Horas",
+    "minutes": "Minutos",
     "endTime": "Hora de finalización",
     "rateType": "Tipo de tarifa",
     "hourly": "Por hora",
@@ -189,8 +189,8 @@
     "endTime": "Hora de finalización",
     "editor": {
       "date": "Fecha",
-      "hours": "horas",
-      "minutes": "minutos",
+      "hours": "Horas",
+      "minutes": "Minutos",
       "useCustomPayment": "Pago personalizado",
       "customPaymentAmount": "Importe (EUR)",
       "customPaymentHint": "Omite horas × tarifa",
@@ -376,7 +376,8 @@
     "backupError": "No se pudo crear la copia",
     "autoBackupFailed": "No se pudo crear la copia automática en Google Drive. La app lo intentará más tarde; también puedes crear una ahora en Ajustes.",
     "retry": "Reintentar",
-    "signInRequired": "Inicia sesión con Google para hacer copias en Drive."
+    "signInRequired": "Inicia sesión con Google para hacer copias en Drive.",
+    "preRestore": "antes de restaurar"
   },
   "googleCalendar": {
     "connected": "Conectado al calendario «{{calendarName}}»",
@@ -723,6 +724,16 @@
       }
     },
     "releases": {
+      "v1_20_1": {
+        "title": "Más fácil de leer",
+        "items": [
+          "Vista de semana en el ordenador: el nombre del cliente, la hora, la duración y el importe ya no se superponen.",
+          "Tema oscuro: el texto rojo, los iconos de fecha y hora y las tarjetas oscuras ahora se ven bien.",
+          "Las copias de la lista de restauración muestran tu hora local.",
+          "En el teléfono, la cabecera del calendario, el archivo de tarjetas y los recordatorios largos caben en la pantalla.",
+          "La guía inicial solo aparece en el calendario y ya no tapa el formulario de tarjeta."
+        ]
+      },
       "v1_20_0": {
         "title": "Eventos de vuelta tras el archivo",
         "items": [

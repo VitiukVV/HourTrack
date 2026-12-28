@@ -17,7 +17,7 @@ import { isSignInLost, withFreshToken } from '@/lib/google/authorizedCall';
 import { formatDate } from '@/lib/utils/date';
 
 import { runRestore } from './restoreFlow';
-import type { BackupFile } from './backupService';
+import { formatBackupFileTime, type BackupFile } from './backupService';
 import { SUPPORTED_SNAPSHOT_VERSIONS } from '@/lib/sync/validateSnapshot';
 import { noAutofill } from '@/lib/utils/noAutofill';
 
@@ -184,10 +184,8 @@ export function RestoreModal({ open, file, onOpenChange, onRestoreComplete }: Re
   // back to Drive's modifiedTime keeps the UI readable for edge filenames.
   const restoreDate = (() => {
     if (!file) return '';
-    const m = file.name.match(/(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})/);
-    if (m) {
-      return `${formatDate(m[1]!)} ${m[2]}:${m[3]}`;
-    }
+    const named = formatBackupFileTime(file.name);
+    if (named) return named;
     if (file.modifiedTime) return formatDate(file.modifiedTime);
     return file.name;
   })();

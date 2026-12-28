@@ -108,7 +108,7 @@ export function PaymentRow({ row, period, today }: PaymentRowProps) {
           <span className="flex min-w-0 flex-col">
             <span
               style={{ backgroundColor: color, color: getReadableTextColor(color) }}
-              className="inline-flex max-w-[12rem] self-start truncate rounded-full px-2 py-0.5 text-xs font-semibold"
+              className="inset-ring-foreground/15 inline-block max-w-full self-start truncate rounded-full px-2 py-0.5 text-xs font-semibold inset-ring sm:max-w-[12rem]"
               title={row.card.name}
             >
               {row.card.name}

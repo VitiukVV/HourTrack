@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { MonthPicker } from '@/components/ui/MonthPicker';
+import { cn } from '@/lib/utils/utils';
 import { localeFor } from '@/lib/i18n/calendarLocale';
 
 import type { LedgerTotals } from './monthLedger';
@@ -101,10 +102,13 @@ function RollupTile({
   emphasize?: boolean;
 }) {
   return (
-    <div className="border-border bg-background flex flex-col gap-1 rounded-md border p-3">
+    <div className="border-border bg-background flex min-w-0 flex-col gap-1 rounded-md border p-2 sm:p-3">
       <span className="text-muted-foreground text-xs">{label}</span>
       <span
-        className={emphasize ? 'text-destructive text-lg font-semibold' : 'text-lg font-semibold'}
+        className={cn(
+          'text-sm font-semibold whitespace-nowrap sm:text-lg',
+          emphasize && 'text-destructive',
+        )}
       >
         {value} €
       </span>

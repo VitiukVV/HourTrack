@@ -105,7 +105,7 @@ export const CardChip = forwardRef<HTMLButtonElement, CardChipProps>(function Ca
             // must render the pure hex; the hover affordance is a shadow
             // instead of a colour change. (Caught by axe in
             // e2e/12-card-reorder.spec.ts.)
-            'border-transparent hover:shadow-sm',
+            'border-foreground/15 hover:shadow-sm',
         // 001-cards-order-colors (FR-014) — the lift. Phase 1 of the drag
         // feedback: the held chip leaves the row's plane, so the press is
         // unmistakably registered. Phase 2 (neighbours opening the target

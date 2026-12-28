@@ -40,6 +40,9 @@ import { useOnboarding } from './onboardingContext';
  *     element remains clickable — this is the whole point of an
  *     onboarding tour, not a blocking modal.
  *
+ * Layering: `z-40` — above the page and its sticky bars, below dialogs
+ * (`z-50`), so the card form opened from step 1 is neither dimmed nor covered.
+ *
  * Closed-by-default: the parent (`OnboardingHost`) only mounts
  * TourStep when `isActive === true`. Don't gate inside TourStep — the
  * portal would still mount an invisible tree.
@@ -218,7 +221,8 @@ export function TourStep({
   // Allow Escape to skip the tour for keyboard users.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') skip();
+      // A dialog over the tour already used this Escape to close itself.
+      if (e.key === 'Escape' && !e.defaultPrevented) skip();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -240,13 +244,13 @@ export function TourStep({
     <div
       data-testid="onboarding-tour"
       aria-live="polite"
-      className="pointer-events-none fixed inset-0 z-[99]"
+      className="pointer-events-none fixed inset-0 z-40"
     >
       {/* Dim overlay — pointer-events: none so the spotlighted element
           stays clickable. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[100]"
+        className="pointer-events-none fixed inset-0 z-40"
         style={{ backgroundColor: 'rgba(0, 0, 0, 0)' }}
       />
       {/* Spotlight box — a hole punched out of the overlay via a huge
@@ -254,7 +258,7 @@ export function TourStep({
       {positions.rect && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-[101] rounded-md"
+          className="pointer-events-none fixed z-40 rounded-md"
           style={{
             top: positions.rect.top,
             left: positions.rect.left,
@@ -271,7 +275,7 @@ export function TourStep({
         aria-modal="false"
         aria-labelledby={titleId}
         className={cn(
-          'border-border bg-popover text-popover-foreground pointer-events-auto z-[102] rounded-lg border p-4 shadow-xl',
+          'border-border bg-popover text-popover-foreground pointer-events-auto z-40 rounded-lg border p-4 shadow-xl',
         )}
         style={positions.tooltipStyle}
       >

@@ -71,7 +71,7 @@ const TimeInput = React.forwardRef<HTMLInputElement, TimeInputProps>(
         id={id}
         type="time"
         className={cn(
-          'border-input bg-background focus-visible:ring-ring inline-flex h-10 w-auto items-center rounded-md border px-3 text-base font-medium tabular-nums shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100',
+          'border-input bg-background focus-visible:ring-ring inline-flex h-9 min-h-[44px] w-auto items-center rounded-md border px-3 text-base font-medium tabular-nums shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none sm:min-h-0 disabled:cursor-not-allowed disabled:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 hover:[&::-webkit-calendar-picker-indicator]:opacity-100',
           className,
         )}
         value={minutesToHHMM(value)}

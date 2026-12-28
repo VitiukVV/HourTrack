@@ -9,6 +9,7 @@ import {
   BACKUP_KEEP_COUNT,
   createBackup,
   createPreRestoreBackup,
+  formatBackupFileTime,
   formatBackupFilename,
   formatPreRestoreFilename,
   hasAnyBackup,
@@ -77,6 +78,22 @@ describe('formatPreRestoreFilename', () => {
   it('produces backups/pre-restore-<safe-iso>.json', () => {
     const name = formatPreRestoreFilename(new Date('2026-05-15T17:42:33.456Z'));
     expect(name).toMatch(/^backups\/pre-restore-2026-05-15T174233Z\.json$/);
+  });
+});
+
+describe('formatBackupFileTime', () => {
+  // The names are stamped in UTC, the user reads local time — the same clock
+  // as the "Last backup" line.
+  it.each([
+    ['cadenced', formatBackupFilename],
+    ['pre-restore', formatPreRestoreFilename],
+  ])('shows a %s backup in local time', (_kind, nameOf) => {
+    const at = new Date(2026, 11, 28, 0, 9);
+    expect(formatBackupFileTime(nameOf(at))).toBe('28.12.2026 00:09');
+  });
+
+  it('returns null for a name without a timestamp', () => {
+    expect(formatBackupFileTime('backups/manual.json')).toBeNull();
   });
 });
 
