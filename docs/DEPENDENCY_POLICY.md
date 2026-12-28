@@ -37,8 +37,8 @@ Before merging any major bump:
 
 ## Special cases
 
-- **`@dnd-kit/core` + `@dnd-kit/utilities` + `@dnd-kit/sortable` are EXACT-pinned** (no
-  caret: `6.3.1` / `3.2.2` / `10.0.0` in `package.json`), unlike the caret ranges every
+- **`@dnd-kit/core` + `@dnd-kit/sortable` are EXACT-pinned** (no
+  caret: `6.3.1` / `10.0.0` in `package.json`), unlike the caret ranges every
   other runtime dep uses. This is **deliberate** (S31 note): drag-and-drop
   reschedule (S25) is timing- and pointer-sensitive, and past `@dnd-kit`
   patch/minor bumps have shifted touch-press-hold + sensor behaviour on mobile.
@@ -75,9 +75,7 @@ Before merging any major bump:
   are fixed with a targeted `pnpm.overrides` entry when the direct parent
   hasn't shipped a fix yet. Revisit and remove the override once the parent
   catches up. Current overrides (root `package.json`):
-  - `js-yaml@<4.2.0 → >=4.2.0` (via eslint)
   - `@babel/core@<7.29.6 → >=7.29.6` (via @vitejs/plugin-react)
-  - `cross-spawn@<7.1.1 → >=7.1.1 <8` (via eslint)
 
 ## Deferred majors
 
@@ -85,39 +83,13 @@ Identified by `pnpm -r outdated` and deliberately deferred — each needs its ow
 PR + the checklist above. Listed so they're tracked, not lost. Cleared rows move
 to "Taken" below.
 
-| Package                 | Current → Latest                                                          | Why deferred                                                                                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| @hookform/resolvers     | 3.10 → 5.x                                                                | resolver/zod-adapter API changed across two majors; EntryEditor + CardForm use custom resolvers                                                                                                |
-| i18next / react-i18next | 23 → 26 / 15 → 17                                                         | init API + types shifted; lazy-locale setup (S23) + `useZodMessageTranslator` need re-validation; do together                                                                                  |
-| **zod**                 | **3.25 → 4.x**                                                            | **real code migration — see the sized-up entry below**                                                                                                                                         |
-| tailwind-merge          | 2 → 3                                                                     | pairs with Tailwind v4; verify `cn()` output unchanged                                                                                                                                         |
-| typescript              | 5.6 → 6.x                                                                 | new TS major = new errors monorepo-wide + eslint-parser alignment; dedicated PR                                                                                                                |
-| eslint stack            | eslint 9→10, @eslint/js, eslint-plugin-react-hooks 5→7, typescript-eslint | flat-config + rule changes; do as one lint-stack PR (`globals` already taken separately — it is a data package, no rule surface)                                                               |
-| @vitejs/plugin-react    | 4.7 → 6.x                                                                 | the @babel/core advisory it pulled is already neutralised via override; bump on its own when convenient                                                                                        |
-| @types/node             | 24 → 26                                                                   | pinned to the CI/Vercel Node line on purpose (see Special cases) — Dependabot's PR gets **closed**, not merged. Revisit when Vercel lists `26.x`, i.e. after Node 26 reaches LTS on 2026-10-28 |
-
-### zod 3 → 4 — sized up 2026-08-15, not taken
-
-Bumped on a scratch branch and reverted. `tsc -b --force --noEmit` reports **9
-errors across 5 schema files**, all the v4 error-customisation rename:
-`required_error` / `invalid_type_error` / `errorMap` collapse into a single
-`error` param.
-
-- `features/cards/cardSchema.ts`, `features/entries/entrySchema.ts`,
-  `features/payments/paymentSchema.ts`, `features/reminders/reminderSchema.ts`,
-  `lib/sync/validateSnapshot.ts` (also uses `.passthrough()`, superseded
-  by `z.looseObject()` in v4).
-- The messages are **i18n keys**, not prose — `useZodMessageTranslator` maps
-  `issue.message` to a translation key, so a mechanical rename is not enough:
-  every migrated message has to keep resolving to the same key or the form
-  errors go blank. `cardSchema.test.ts` / `entrySchema.test.ts` assert those
-  keys by string and are the regression net.
-- `validateSnapshot` is the Drive-restore gate. Its `safeParse` result feeds
-  `SnapshotValidationError` codes and the `isTimeFieldIssue` heuristic reads
-  `parsed.error.issues` — v4 keeps `.issues` but changes some issue `code`
-  values, so the restore-rejection paths need re-testing, not just re-compiling.
-
-Own sprint, not a dependency sweep.
+| Package                   | Current → Latest  | Why deferred                                                                                                   |
+| ------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------- |
+| happy-dom                 | 20 → 21           | tests only; closes the three remaining high advisories. Tried 2026-12-28: suite green                          |
+| typescript                | 6 → 7             | native compiler, full typecheck 13.6 s → 3.7 s. Tried 2026-12-28: no errors, build green                       |
+| @testing-library/jest-dom | 7 → 8             | tests only. Tried 2026-12-28: suite green                                                                      |
+| i18next / react-i18next   | 26 → 27 / 17 → 18 | runtime, do together. Tried 2026-12-28: unit suite and build green, e2e not run                                |
+| @types/node               | 24 → 26           | pinned to the CI/Vercel Node line on purpose (see Special cases) — Dependabot's PR gets **closed**, not merged |
 
 ## Taken
 

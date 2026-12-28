@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components --
+/* oxlint-disable react/only-export-components --
  * This file is the route-tree source of truth, NOT a typical component
  * file. It exports both a config constant (`ROUTES`) and tiny in-module
  * components (`RouteSuspense`/`RouteFallback`) that are structurally part

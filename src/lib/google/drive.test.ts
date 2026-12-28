@@ -163,7 +163,7 @@ describe('drive client', () => {
       expect(first.url).toContain('uploadType=multipart');
       expect(new URL(first.url).searchParams.get('fields')).toContain('version');
       expect(first.init?.method).toBe('POST');
-      const ctype = (first.init?.headers as Record<string, string>)['Content-Type'];
+      const ctype = (first.init!.headers as Record<string, string>)['Content-Type'];
       expect(ctype).toMatch(/multipart\/related/);
     });
   });

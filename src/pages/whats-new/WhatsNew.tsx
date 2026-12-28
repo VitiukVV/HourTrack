@@ -32,7 +32,7 @@ export function WhatsNewPage() {
     // NOTE: the live scroller is <body>, not the window — see scrollPageToTop.
     scrollPageToTop();
     // Runs once per mount -- `markSeen` is stable (useCallback, no deps).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, []);
 
   // `returnObjects` hands back the KEY STRING when the bundle for the active

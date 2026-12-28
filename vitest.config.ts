@@ -31,7 +31,7 @@ export default defineConfig({
     globals: true,
     environment: 'happy-dom',
     setupFiles: ['./vitest.setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.ts'],
     // Playwright owns the e2e/ directory. Without this exclude, vitest
     // would try to import the Playwright API and crash on `test` being
     // re-defined.
