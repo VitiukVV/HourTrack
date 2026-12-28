@@ -31,7 +31,7 @@ export function DueRemindersBanner() {
 
   return (
     <div
-      className="border-destructive/30 bg-destructive/5 mx-auto mt-4 w-full max-w-6xl rounded-md border px-4 py-3"
+      className="border-destructive/30 bg-destructive/5 mt-4 w-full rounded-md border px-4 py-3"
       role="status"
       data-testid="due-reminders-banner"
     >
@@ -54,7 +54,7 @@ export function DueRemindersBanner() {
             className="flex items-center justify-between gap-2"
             data-testid="due-reminder-item"
           >
-            <span className="min-w-0 flex-1 truncate text-sm">{r.text}</span>
+            <span className="min-w-0 flex-1 text-sm break-words">{r.text}</span>
             <Button
               type="button"
               size="sm"

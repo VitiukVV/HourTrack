@@ -171,7 +171,7 @@ export function CardForm({
       <div className="space-y-1.5">
         <span className="text-sm font-medium">{t('cards.defaultDuration')}</span>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-2">
+          <div className="flex flex-col items-start gap-2">
             <label htmlFor={fieldId('hours')} className="text-muted-foreground text-xs">
               {t('cards.hours')}
             </label>
@@ -193,7 +193,7 @@ export function CardForm({
               {...register('hours', { valueAsNumber: true })}
             />
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col items-start gap-2">
             <label htmlFor={fieldId('minutes')} className="text-muted-foreground text-xs">
               {t('cards.minutes')}
             </label>

@@ -731,6 +731,27 @@ describe('an event that must not get lost', () => {
     }
   });
 
+  it.each([true, false])(
+    'the second edit after a removal by hand returns the event (Google answers 200: %s)',
+    async (patchesDeleted) => {
+      calendar.patchesDeleted = patchesDeleted;
+      const a = await device();
+      await addCardAndEntry(a.db);
+      await a.run(created);
+      calendar.live()[0]!.status = 'cancelled';
+
+      await updateEntry(a.db, ENTRY_ID, { durationMin: 90 });
+      await a.run(updated);
+      expect(calendar.live()).toHaveLength(0);
+      expect(await a.entry()).toMatchObject({ googleEventId: null, syncStatus: 'synced' });
+
+      await updateEntry(a.db, ENTRY_ID, { durationMin: 120 });
+      await a.run(updated);
+      expect(calendar.live().map((e) => e.body.summary)).toEqual(['Client | 2h 0m | 40 EUR']);
+      expect(await a.entry()).toMatchObject({ googleEventId: EVENT_ID });
+    },
+  );
+
   it('a restore after the calendar was replaced brings the event to the new one', async () => {
     const a = await device();
     await addCardAndEntry(a.db);

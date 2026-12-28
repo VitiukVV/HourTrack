@@ -67,6 +67,8 @@ export interface CalendarEventInput {
 /** Event response — `id` is what we persist as `Entry.googleEventId`. */
 export interface CalendarEventResponse {
   id: string;
+  /** `cancelled` = deleted. */
+  status?: string;
   summary?: string;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
@@ -266,6 +268,9 @@ export async function insertEvent(
  * Explicit `null` clears the legacy field. Events created post-S16b never
  * had `date` set, so the `null` is a harmless no-op for them.
  *
+ * A deleted event: Google accepts the patch with 200 and leaves the event
+ * `cancelled`, so that answer throws `CalendarNotFoundError` like a 410.
+ *
  * Locked by a regression test in `calendar.test.ts`
  * ("clears legacy all-day date fields"). Do NOT remove the null injection
  * without also fixing the pre-S16b → post-S16b conversion path.
@@ -302,7 +307,9 @@ export async function patchEvent(
   if (!res.ok) {
     return rejectFromResponse(res);
   }
-  return (await res.json()) as CalendarEventResponse;
+  const event = (await res.json()) as CalendarEventResponse;
+  if (event.status === 'cancelled') throw new CalendarNotFoundError(410);
+  return event;
 }
 
 /**

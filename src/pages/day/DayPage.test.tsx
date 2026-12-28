@@ -187,7 +187,7 @@ describe('DayPage content', () => {
 
     await waitFor(() => {
       const total = screen.getByTestId('day-page-total');
-      expect(total.textContent).toMatch(/200\.00 EUR/);
+      expect(total.textContent).toMatch(/200\.00 €/);
     });
   });
 });

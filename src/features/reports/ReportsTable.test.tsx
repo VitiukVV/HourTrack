@@ -124,8 +124,8 @@ describe('ReportsTable', () => {
     render(<ReportsTable byEntry={rows} />);
     expect(screen.getByText('2h 45m')).toBeInTheDocument();
     expect(screen.getByText('4h 0m')).toBeInTheDocument();
-    expect(screen.getByText(/68\.75 EUR/)).toBeInTheDocument();
-    expect(screen.getByText(/1500\.00 EUR/)).toBeInTheDocument();
+    expect(screen.getByText(/68\.75 €/)).toBeInTheDocument();
+    expect(screen.getByText(/1500\.00 €/)).toBeInTheDocument();
   });
 
   // Sticky Date column must stay opaque on horizontal scroll (the only

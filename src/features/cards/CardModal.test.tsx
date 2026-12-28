@@ -114,7 +114,7 @@ describe('CardModal — a new rate (spec 021)', () => {
     fireEvent.change(screen.getByLabelText('New rate applies from'), {
       target: { value: '2027-01-10' },
     });
-    expect(screen.getByTestId('card-rate-history')).toHaveTextContent('15 EUR/h');
+    expect(screen.getByTestId('card-rate-history')).toHaveTextContent('15 €/h');
     expect(screen.getByTestId('card-rate-history')).toHaveTextContent('10.01.2027');
     await save(user);
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));

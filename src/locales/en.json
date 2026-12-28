@@ -56,17 +56,17 @@
     "colorHex": "Hex",
     "colorContrastWarning": "The card name may be hard to read on this colour (contrast {{ratio}}:1, below 4.5:1). You can still use it.",
     "defaultStartTime": "Default start time",
-    "defaultDuration": "default duration",
-    "hours": "hours",
-    "minutes": "minutes",
+    "defaultDuration": "Default duration",
+    "hours": "Hours",
+    "minutes": "Minutes",
     "endTime": "End time",
     "rateType": "Rate type",
     "hourly": "Hourly",
     "fixed": "Fixed",
     "monthly": "Monthly",
-    "hourlyRate": "Hourly rate (EUR/h)",
-    "fixedTotal": "Fixed total (EUR)",
-    "monthlyTotal": "Monthly total (EUR)",
+    "hourlyRate": "Hourly rate (€/h)",
+    "fixedTotal": "Fixed total (€)",
+    "monthlyTotal": "Monthly total (€)",
     "defaultNote": "Default note",
     "defaultNotePlaceholder": "Optional note attached to every entry",
     "archive": "Archive",
@@ -109,9 +109,9 @@
       "from": "New rate applies from",
       "forAll": "Apply to all entries, including old ones",
       "wholeMonth": "A monthly rate changes on the 1st: it will apply from {{date}}.",
-      "hourly": "{{amount}} EUR/h",
-      "fixed": "{{amount}} EUR per entry",
-      "monthly": "{{amount}} EUR/month",
+      "hourly": "{{amount}} €/h",
+      "fixed": "{{amount}} € per entry",
+      "monthly": "{{amount}} €/month",
       "since": "{{rate}} — from {{date}}",
       "first": "{{rate}} — at first"
     },
@@ -188,10 +188,10 @@
     "endTime": "End time",
     "editor": {
       "date": "Date",
-      "hours": "hours",
-      "minutes": "minutes",
+      "hours": "Hours",
+      "minutes": "Minutes",
       "useCustomPayment": "Custom payment",
-      "customPaymentAmount": "Amount (EUR)",
+      "customPaymentAmount": "Amount (€)",
       "customPaymentHint": "Bypasses hours × rate",
       "note": "Note",
       "notePlaceholder": "Optional note for this entry",
@@ -375,11 +375,12 @@
     "backupError": "Backup failed",
     "autoBackupFailed": "An automatic backup to Google Drive failed. The app will try again later; you can also create one now in Settings.",
     "retry": "Retry",
-    "signInRequired": "Sign in with Google to back up to Drive."
+    "signInRequired": "Sign in with Google to back up to Drive.",
+    "preRestore": "before restore"
   },
   "googleCalendar": {
     "connected": "Connected to \"{{calendarName}}\" calendar",
-    "notConnected": "Not connected.",
+    "connectedNoCalendar": "Connected. The “{{calendarName}}” calendar will appear after your first entry.",
     "calendarName": "HourTrack",
     "openInGoogle": "Open in Google Calendar",
     "resyncAll": "Re-sync all entries",
@@ -521,7 +522,7 @@
       "notePlaceholder": "Optional note",
       "remove": "Remove payment",
       "removeTitle": "Remove this payment?",
-      "removeBody": "{{amount}} EUR from {{card}} will no longer count as received.",
+      "removeBody": "{{amount}} € from {{card}} will no longer count as received.",
       "removeConfirm": "Remove"
     },
     "history": {
@@ -549,7 +550,7 @@
     },
     "entry": {
       "markPaid": "Mark paid",
-      "paid": "Paid {{amount}} EUR"
+      "paid": "Paid {{amount}} €"
     },
     "debts": {
       "title": "Debts for past months",
@@ -722,6 +723,31 @@
       }
     },
     "releases": {
+      "v1_20_3": {
+        "title": "Calendar and Google sign-in",
+        "items": [
+          "An event you deleted in Google Calendar comes back again when you edit the entry or reminder: from the second change.",
+          "When your Google sign-in has expired, the offer to sign in again appears after about a minute, not an hour."
+        ]
+      },
+      "v1_20_2": {
+        "title": "Small fixes",
+        "items": [
+          "Amounts in the app now always use the € sign.",
+          "In Reports on a phone, the “Reset” button is visible without scrolling.",
+          "Settings show Google Calendar as connected even before the first entry."
+        ]
+      },
+      "v1_20_1": {
+        "title": "Easier to read",
+        "items": [
+          "Week view on a computer: the client’s name, time, duration and amount no longer overlap.",
+          "Dark theme: red text, date and time icons and dark cards are now clearly visible.",
+          "Backups in the restore list show your local time.",
+          "On a phone, the calendar header, the card archive and long reminders fit the screen.",
+          "The welcome tour appears only on the calendar and no longer covers the card form."
+        ]
+      },
       "v1_20_0": {
         "title": "Events back after the archive",
         "items": [

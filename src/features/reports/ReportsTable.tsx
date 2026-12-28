@@ -14,7 +14,7 @@ import type { ReportByEntry } from './computeReport';
  *              without horizontal scroll; calendar grids keep `dd.MM.yyyy`).
  *   Project  — color chip + card name.
  *   Hours    — `formatDuration` (e.g. "2h 45m") to match the metrics card.
- *   Sum      — `value.toFixed(2) + " EUR"` to match the metrics card.
+ *   Sum      — `value.toFixed(2) + " €"` to match the metrics card.
  *
  * No internal empty-state branch: `ReportsPage` routes empty datasets to the
  * shared `EmptyState` BEFORE the table mounts, so the table can assume
@@ -109,7 +109,7 @@ export function ReportsTable({ byEntry }: ReportsTableProps) {
                     backgroundColor: card.color,
                     color: getReadableTextColor(card.color),
                   }}
-                  className="inline-flex w-20 items-center justify-center truncate rounded-full px-2.5 py-0.5 text-xs font-medium md:w-32"
+                  className="inset-ring-foreground/15 inline-block w-20 truncate rounded-full px-2.5 py-0.5 text-center align-middle text-xs font-medium inset-ring md:w-32"
                   title={card.name}
                 >
                   {card.name}
@@ -132,7 +132,7 @@ export function ReportsTable({ byEntry }: ReportsTableProps) {
                 data-testid="reports-table-td-sum"
                 className="border-border border-t px-2 py-2 text-right whitespace-nowrap md:px-3"
               >
-                {earnings.toFixed(2)} EUR
+                {earnings.toFixed(2)} €
               </td>
             </tr>
           ))}

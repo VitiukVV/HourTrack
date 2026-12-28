@@ -46,7 +46,7 @@ export function ShoppingHouseBlock({ card, month, period }: ShoppingHouseBlockPr
         <span className="flex min-w-0 items-center gap-2" data-testid="shopping-house-header">
           <span
             aria-hidden
-            className="size-3 shrink-0 rounded-full"
+            className="inset-ring-foreground/25 size-3 shrink-0 rounded-full inset-ring"
             style={{ backgroundColor: card.color }}
           />
           <span className="min-w-0 flex-1 truncate font-medium">{card.name}</span>

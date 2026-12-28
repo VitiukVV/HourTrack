@@ -84,6 +84,16 @@ describe('SyncTroubleBanner', () => {
     expect(screen.getByRole('button', { name: 'Sign in again' })).toBeInTheDocument();
   });
 
+  it('an expired token does not wait an hour: signing in is the only way out', () => {
+    h.tokens = { ...h.tokens, accessTokenExpiresAt: Date.now() - 1 };
+    h.lastSyncAt = ago(HOUR / 60);
+    renderFor(30_000);
+    expect(banner()).toBeNull();
+    act(() => void vi.advanceTimersByTime(31_000));
+    expect(banner()).not.toHaveTextContent('Drive API error 500');
+    expect(screen.getByRole('button', { name: 'Sign in again' })).toBeInTheDocument();
+  });
+
   it.each([
     ['synced within the hour', () => (h.lastSyncAt = ago(HOUR / 2))],
     ['offline', () => (h.sync = { status: 'offline', lastError: undefined })],

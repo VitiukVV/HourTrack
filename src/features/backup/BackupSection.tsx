@@ -21,7 +21,7 @@ import { SyncIndicator } from './SyncIndicator';
 import { BackupErrorBanner } from './BackupErrorBanner';
 import { StorageStatus } from './StorageStatus';
 import { RestoreModal } from './RestoreModal';
-import { createBackup, type BackupFile } from './backupService';
+import { createBackup, formatBackupFileTime, type BackupFile } from './backupService';
 import { useBackupsList, useInvalidateBackupsList } from './useBackupsList';
 import { noAutofill } from '@/lib/utils/noAutofill';
 
@@ -281,15 +281,15 @@ function SnapshotsList({ isLoading, files, onRestore, disabled }: SnapshotsListP
       data-testid="settings-data-snapshots-list"
     >
       {files.map((f) => {
-        // Parse the date out of the filename for display.
-        const m = f.name.match(/(\d{4}-\d{2}-\d{2})T(\d{2})(\d{2})/);
-        const label = m ? `${formatDate(m[1]!)} ${m[2]}:${m[3]}` : f.name;
+        const label = formatBackupFileTime(f.name) ?? f.name;
         return (
           <li key={f.id} className="flex items-center justify-between gap-3 px-3 py-2">
             <span className="text-sm">
               {label}
               {f.isPreRestore && (
-                <span className="text-muted-foreground ml-2 text-xs">(pre-restore)</span>
+                <span className="text-muted-foreground ml-2 text-xs">
+                  ({t('backup.preRestore')})
+                </span>
               )}
             </span>
             <Button

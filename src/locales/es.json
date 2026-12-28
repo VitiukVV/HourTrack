@@ -56,17 +56,17 @@
     "colorHex": "Hex",
     "colorContrastWarning": "El nombre de la tarjeta puede costar de leer sobre este color (contraste {{ratio}}:1, por debajo de 4.5:1). Aun así puedes usarlo.",
     "defaultStartTime": "Hora de inicio predeterminada",
-    "defaultDuration": "duración predeterminada",
-    "hours": "horas",
-    "minutes": "minutos",
+    "defaultDuration": "Duración predeterminada",
+    "hours": "Horas",
+    "minutes": "Minutos",
     "endTime": "Hora de finalización",
     "rateType": "Tipo de tarifa",
     "hourly": "Por hora",
     "fixed": "Fija",
     "monthly": "Mensual",
-    "hourlyRate": "Tarifa por hora (EUR/h)",
-    "fixedTotal": "Total fijo (EUR)",
-    "monthlyTotal": "Total mensual (EUR)",
+    "hourlyRate": "Tarifa por hora (€/h)",
+    "fixedTotal": "Total fijo (€)",
+    "monthlyTotal": "Total mensual (€)",
     "defaultNote": "Nota predeterminada",
     "defaultNotePlaceholder": "Nota opcional adjunta a cada entrada",
     "archive": "Archivar",
@@ -109,9 +109,9 @@
       "from": "La nueva tarifa se aplica desde",
       "forAll": "Aplicar a todos los registros, también a los antiguos",
       "wholeMonth": "La tarifa mensual cambia el día 1: se aplicará desde el {{date}}.",
-      "hourly": "{{amount}} EUR/h",
-      "fixed": "{{amount}} EUR por registro",
-      "monthly": "{{amount}} EUR/mes",
+      "hourly": "{{amount}} €/h",
+      "fixed": "{{amount}} € por registro",
+      "monthly": "{{amount}} €/mes",
       "since": "{{rate}} — desde el {{date}}",
       "first": "{{rate}} — al principio"
     },
@@ -189,10 +189,10 @@
     "endTime": "Hora de finalización",
     "editor": {
       "date": "Fecha",
-      "hours": "horas",
-      "minutes": "minutos",
+      "hours": "Horas",
+      "minutes": "Minutos",
       "useCustomPayment": "Pago personalizado",
-      "customPaymentAmount": "Importe (EUR)",
+      "customPaymentAmount": "Importe (€)",
       "customPaymentHint": "Omite horas × tarifa",
       "note": "Nota",
       "notePlaceholder": "Nota opcional para esta entrada",
@@ -376,11 +376,12 @@
     "backupError": "No se pudo crear la copia",
     "autoBackupFailed": "No se pudo crear la copia automática en Google Drive. La app lo intentará más tarde; también puedes crear una ahora en Ajustes.",
     "retry": "Reintentar",
-    "signInRequired": "Inicia sesión con Google para hacer copias en Drive."
+    "signInRequired": "Inicia sesión con Google para hacer copias en Drive.",
+    "preRestore": "antes de restaurar"
   },
   "googleCalendar": {
     "connected": "Conectado al calendario «{{calendarName}}»",
-    "notConnected": "No conectado.",
+    "connectedNoCalendar": "Conectado. El calendario «{{calendarName}}» aparecerá tras tu primer registro.",
     "calendarName": "HourTrack",
     "openInGoogle": "Abrir en Google Calendar",
     "resyncAll": "Re-sincronizar todo",
@@ -522,7 +523,7 @@
       "notePlaceholder": "Nota opcional",
       "remove": "Eliminar pago",
       "removeTitle": "¿Eliminar este pago?",
-      "removeBody": "{{amount}} EUR de {{card}} dejarán de contar como recibidos.",
+      "removeBody": "{{amount}} € de {{card}} dejarán de contar como recibidos.",
       "removeConfirm": "Eliminar"
     },
     "history": {
@@ -550,7 +551,7 @@
     },
     "entry": {
       "markPaid": "Marcar pagado",
-      "paid": "Pagado {{amount}} EUR"
+      "paid": "Pagado {{amount}} €"
     },
     "debts": {
       "title": "Deudas de meses anteriores",
@@ -723,6 +724,31 @@
       }
     },
     "releases": {
+      "v1_20_3": {
+        "title": "Calendario e inicio de sesión en Google",
+        "items": [
+          "Un evento que eliminaste en Google Calendar vuelve a aparecer al editar el registro o el recordatorio: a partir del segundo cambio.",
+          "Cuando caduca tu sesión de Google, la opción de volver a iniciarla aparece en un minuto aproximadamente, no en una hora."
+        ]
+      },
+      "v1_20_2": {
+        "title": "Pequeñas correcciones",
+        "items": [
+          "Los importes de la aplicación usan siempre el signo €.",
+          "En Informes, en el teléfono, el botón «Restablecer» se ve sin desplazarse.",
+          "Ajustes muestra Google Calendar como conectado incluso antes del primer registro."
+        ]
+      },
+      "v1_20_1": {
+        "title": "Más fácil de leer",
+        "items": [
+          "Vista de semana en el ordenador: el nombre del cliente, la hora, la duración y el importe ya no se superponen.",
+          "Tema oscuro: el texto rojo, los iconos de fecha y hora y las tarjetas oscuras ahora se ven bien.",
+          "Las copias de la lista de restauración muestran tu hora local.",
+          "En el teléfono, la cabecera del calendario, el archivo de tarjetas y los recordatorios largos caben en la pantalla.",
+          "La guía inicial solo aparece en el calendario y ya no tapa el formulario de tarjeta."
+        ]
+      },
       "v1_20_0": {
         "title": "Eventos de vuelta tras el archivo",
         "items": [

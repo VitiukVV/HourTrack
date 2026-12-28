@@ -41,7 +41,7 @@ export function SyncTroubleBanner() {
 
   return (
     <div
-      className="border-destructive/30 bg-destructive/5 mx-auto mt-4 flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-3"
+      className="border-destructive/30 bg-destructive/5 mt-4 flex w-full flex-wrap items-center justify-between gap-2 rounded-md border px-4 py-3"
       role="status"
       data-testid="sync-trouble-banner"
     >

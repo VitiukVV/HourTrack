@@ -166,12 +166,14 @@ describe('ReportsFilters', () => {
     expect(screen.getByTestId('reports-filters').className).toMatch(/\bcontents\b/);
   });
 
-  // S20 (Task 13 / UR-20-9) — presets row is single-line + horizontally scrollable
-  it('presets row is `flex-nowrap` with horizontal overflow', () => {
+  // A sideways-scrolling row hid Reset past the edge of a phone screen.
+  it('presets row wraps instead of scrolling, so Reset is never hidden', () => {
     renderFilters();
     const row = screen.getByTestId('reports-filters-presets-row');
-    expect(row.className).toMatch(/flex-nowrap/);
-    expect(row.className).toMatch(/overflow-x-auto/);
+    expect(row.className).not.toMatch(/overflow-x-auto/);
+    expect(screen.getByTestId('reports-filters-reset').parentElement?.className).toMatch(
+      /flex-wrap/,
+    );
   });
 
   // S20 (Task 9) — Reset button is destructive variant

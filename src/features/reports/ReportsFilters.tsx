@@ -25,8 +25,8 @@ import { noAutofill } from '@/lib/utils/noAutofill';
  * names:
  *
  *   Section 1 (sticky, pinned just below the app chrome)
- *     • Period preset buttons (Day / Week / Month / Custom) — single row,
- *       horizontally scrollable on narrow viewports (S20 UR-20-9 / Task 13).
+ *     • Period preset buttons (Day / Week / Month / Custom) — one line on
+ *       a 384px phone; narrower screens wrap, never scroll sideways.
  *     • Period-aware date/range picker:
  *         day    → native `<input type="date">` + prev/next arrows
  *         week   → WeekPicker             + prev/next arrows
@@ -233,12 +233,16 @@ export function ReportsFilters({ heading }: ReportsFiltersProps = {}) {
             is applied via destructive-border/text classes — no leading
             icon, no `gap-1` — so the button width fits the localized
             label without overflow (the icon variant got cut off in uk/es
-            where the label expands ~30-40%). */}
-        <div
-          data-testid="reports-filters-presets-row"
-          className="flex scrollbar-none flex-nowrap items-center gap-2 overflow-x-auto"
-        >
-          <div className="flex flex-nowrap gap-1" role="group" aria-label={t('reports.period.day')}>
+            where the label expands ~30-40%). On phones the buttons share the
+            row's width with tight padding: one line on a 384px screen in all three
+            languages. Narrower than that the row wraps — it must never scroll,
+            which used to hide Reset past the edge. */}
+        <div data-testid="reports-filters-presets-row" className="flex items-center gap-2">
+          <div
+            className="flex w-full flex-wrap gap-1 sm:w-auto"
+            role="group"
+            aria-label={t('reports.period.day')}
+          >
             {PERIODS.map((p) => {
               const isActive = period === p.id;
               return (
@@ -248,7 +252,7 @@ export function ReportsFilters({ heading }: ReportsFiltersProps = {}) {
                   aria-pressed={isActive}
                   onClick={() => setPeriod(p.id)}
                   className={cn(
-                    'focus-visible:ring-ring inline-flex shrink-0 items-center rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                    'focus-visible:ring-ring inline-flex flex-auto items-center justify-center rounded-md border px-1.5 py-1.5 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none sm:flex-none sm:px-3',
                     isActive
                       ? 'border-foreground bg-secondary text-secondary-foreground font-medium'
                       : 'border-border hover:bg-accent hover:text-accent-foreground bg-background',
@@ -263,7 +267,7 @@ export function ReportsFilters({ heading }: ReportsFiltersProps = {}) {
               onClick={reset}
               title={t('reports.filters.resetTooltip')}
               data-testid="reports-filters-reset"
-              className="focus-visible:ring-ring border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground inline-flex shrink-0 items-center rounded-md border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="focus-visible:ring-ring border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground inline-flex flex-auto items-center justify-center rounded-md border px-1.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none sm:flex-none sm:px-3"
             >
               {t('reports.filters.reset')}
             </button>

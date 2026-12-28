@@ -44,6 +44,7 @@ test('Add entry to DayPage via the picker, entry appears, day total updates', as
         color: '#10B981',
         position: 0,
         defaultDurationMin: 120,
+        defaultStartMinutes: 600,
         rateType: 'hourly',
         hourlyRate: 50,
         fixedTotal: null,
@@ -77,9 +78,9 @@ test('Add entry to DayPage via the picker, entry appears, day total updates', as
   // Entry editor renders.
   await expect(page.getByTestId('entry-editor').first()).toBeVisible();
 
-  // Day total updates — 2H 0M (defaultDurationMin=120) and 100.00 EUR (50/h × 2h).
+  // Day total updates — 2H 0M (defaultDurationMin=120) and 100.00 € (50/h × 2h).
   await expect(page.getByTestId('day-page-total')).toContainText('2h 0m');
-  await expect(page.getByTestId('day-page-total')).toContainText('100.00 EUR');
+  await expect(page.getByTestId('day-page-total')).toContainText('100.00 €');
 });
 
 /**

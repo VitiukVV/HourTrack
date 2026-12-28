@@ -19,9 +19,9 @@ interface ColorPickerProps {
   id?: string;
 }
 
-/** Shared swatch geometry — 44px minimum target on phones, 36px visual on `sm:+`. */
+/** Shared swatch geometry — 44px minimum target on phones, 32px on `sm:+` (twelve in one row of the dialog). */
 const SWATCH_CLASS =
-  'focus-visible:ring-ring h-9 min-h-[44px] w-9 min-w-[44px] rounded-full border-2 transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:min-h-0 sm:min-w-0';
+  'focus-visible:ring-ring h-9 min-h-[44px] w-9 min-w-[44px] rounded-full border-2 transition-all focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0';
 
 /**
  * Card colour picker: the twelve presets, plus the user's own colour.
@@ -82,7 +82,7 @@ export function ColorPicker({ value, onChange, id }: ColorPickerProps) {
         </div>
       )}
 
-      <div className="grid grid-cols-6 gap-2 sm:grid-cols-12">
+      <div className="grid grid-cols-6 gap-2 sm:grid-cols-12 sm:gap-1.5">
         {CARD_COLORS.map((hex) => {
           const isSelected = value === hex;
           return (

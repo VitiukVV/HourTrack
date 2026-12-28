@@ -141,7 +141,7 @@ export function EntryEditor({
             backgroundColor: color,
             color: getReadableTextColor(color),
           }}
-          className="inline-flex max-w-[12rem] truncate rounded-full px-2 py-0.5 text-xs font-semibold"
+          className="inset-ring-foreground/15 inline-block max-w-[12rem] truncate rounded-full px-2 py-0.5 text-xs font-semibold inset-ring"
           title={cardName}
         >
           {cardName}
@@ -207,7 +207,7 @@ export function EntryEditor({
             the other so users can declare duration explicitly OR pick when
             the entry finished and let the form back-solve. */}
         <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-2">
+          <div className="flex flex-col items-start gap-2">
             <label htmlFor={fieldId('hours')} className="text-muted-foreground text-xs">
               {t('entries.editor.hours')}
             </label>
@@ -224,7 +224,7 @@ export function EntryEditor({
               {...register('hours', { valueAsNumber: true })}
             />
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col items-start gap-2">
             <label htmlFor={fieldId('minutes')} className="text-muted-foreground text-xs">
               {t('entries.editor.minutes')}
             </label>
@@ -330,7 +330,7 @@ export function EntryEditor({
             id={fieldId('note')}
             rows={2}
             placeholder={t('entries.editor.notePlaceholder')}
-            className="border-input focus-visible:ring-ring placeholder:text-muted-foreground flex w-full rounded-md border bg-transparent px-3 py-2 font-mono text-sm shadow-sm focus-visible:ring-1 focus-visible:outline-none"
+            className="border-input focus-visible:ring-ring placeholder:text-muted-foreground flex w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:outline-none"
             {...register('note')}
           />
           {errors.note?.message && (
@@ -369,14 +369,14 @@ export function EntryEditor({
         )}
 
         {/* Earnings preview + actions */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-sm">
             <span className="text-muted-foreground">{t('entries.editor.earnings')}: </span>
             <span data-testid="entry-editor-earnings" className="font-medium">
-              {previewEarnings.toFixed(2)} EUR
+              {previewEarnings.toFixed(2)} €
             </span>
           </div>
-          <div className="flex gap-2">
+          <div className="ml-auto flex gap-2">
             {!hideDelete && (
               <Button
                 type="button"
@@ -402,7 +402,7 @@ export function EntryEditor({
         </div>
       </form>
 
-      {/* Spec 010 — «Mark paid» / «Paid X EUR». Outside the form: the payment
+      {/* Spec 010 — «Mark paid» / «Paid X €». Outside the form: the payment
           sheet's own submit would otherwise bubble into this one. */}
       <EntryPaymentControl entry={entry} card={card} allCardEntries={allCardEntries} />
 

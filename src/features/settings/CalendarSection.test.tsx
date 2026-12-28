@@ -71,3 +71,17 @@ it('turns the calendar off after a confirmation and on again, keeping its id (sp
   await screen.findByTestId('settings-calendar-open-link');
   expect((await getSettings(testDb))?.calendarOff).toBe(false);
 });
+
+it('says it is connected before the first entry has created the calendar', async () => {
+  await updateSettings(testDb, { hourtrackCalendarId: null });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <CalendarSection />
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByTestId('settings-calendar-status')).toHaveTextContent(
+    'Connected. The “HourTrack” calendar will appear after your first entry.',
+  );
+  expect(screen.queryByTestId('settings-calendar-open-link')).toBeNull();
+});

@@ -39,7 +39,7 @@ export function CalendarHeader() {
           toggle + card filter; row 2: title + nav) so a 375px viewport
           never wraps in awkward shapes.
           On `sm:+` the legacy single-row layout returns. */}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-2 py-2 sm:px-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 py-2">
         <div className="flex items-center gap-2">
           {/* A real tablist implies tabpanels + arrow-key navigation; this is a
               two-state toggle, so it is a group of pressed buttons instead —
@@ -101,13 +101,13 @@ export function CalendarHeader() {
             <MonthPicker
               value={anchorDate}
               onChange={setAnchor}
-              className="min-w-[8rem] sm:min-w-[10rem]"
+              className="min-w-0 sm:min-w-[10rem]"
             />
           ) : (
             <WeekPicker
               value={anchorDate}
               onChange={setAnchor}
-              className="min-w-[10rem] sm:min-w-[14rem]"
+              className="min-w-0 sm:min-w-[14rem]"
             />
           )}
           <Button

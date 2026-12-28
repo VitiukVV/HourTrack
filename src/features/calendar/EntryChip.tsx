@@ -25,11 +25,17 @@ interface EntryChipProps {
    */
   variant?: 'bar' | 'row';
   /**
+   * `row` only: name on its own line above the time, duration and earnings.
+   * For the week grid, whose columns are too narrow for all of it in one line.
+   */
+  stacked?: boolean;
+  /**
    * Pre-computed EUR earnings for this entry, displayed in `row` mode. Caller
    * (WeekView) supplies it because `earningsForEntry` needs the full per-card
-   * entry list, which the hook has but the chip doesn't.
+   * entry list, which the hook has but the chip doesn't. Omitted for entries
+   * covered by a monthly retainer.
    */
-  earningsEur?: number;
+  earningsEur?: number | undefined;
   /**
    * S17: when provided, the chip becomes a `role="button"` and fires this
    * callback with the entry id on click / Enter / Space. Crucially it also
@@ -69,6 +75,7 @@ function EntryChipImpl({
   entry,
   card,
   variant = 'bar',
+  stacked = false,
   earningsEur,
   onEdit,
   dragEnabled = false,
@@ -195,6 +202,11 @@ function EntryChipImpl({
     // opacity so it stays subordinate to the card name without dropping
     // contrast on dark palette colors.
     const readable = getReadableTextColor(color);
+    const timeLabel = (
+      <span data-testid="entry-chip-time" className="shrink-0 tabular-nums opacity-80">
+        {startLabel}
+      </span>
+    );
     return (
       <div
         data-testid="entry-chip"
@@ -202,7 +214,8 @@ function EntryChipImpl({
         {...interactiveProps}
         style={{ backgroundColor: color, color: readable, ...dragStyle }}
         className={cn(
-          'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-xs',
+          'inset-ring-foreground/15 flex w-full rounded-md px-2 py-1 text-xs inset-ring',
+          stacked ? 'flex-col gap-0.5' : 'items-center justify-between gap-2',
           // S17: hover affordance + focus ring when chip is interactive.
           // S18 will enforce a 44px tap target globally; the row variant is
           // already ≥40px due to py-1 + line-height.
@@ -218,10 +231,8 @@ function EntryChipImpl({
             'select-none [-webkit-touch-callout:none] sm:cursor-grab sm:active:cursor-grabbing',
         )}
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <span data-testid="entry-chip-time" className="shrink-0 tabular-nums opacity-80">
-            {startLabel}
-          </span>
+        <div className={cn('flex min-w-0 items-center', stacked ? 'gap-1' : 'gap-2')}>
+          {!stacked && timeLabel}
           <span className="truncate font-medium">{name}</span>
           {paidMarker}
           {entry.note != null && (
@@ -233,9 +244,15 @@ function EntryChipImpl({
             />
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2 opacity-80">
-          <span>{formatDuration(entry.durationMin)}</span>
-          {earningsEur != null && <span>{earningsEur.toFixed(2)} EUR</span>}
+        <div
+          className={cn(
+            'flex items-center gap-x-2 whitespace-nowrap',
+            stacked ? 'flex-wrap' : 'shrink-0',
+          )}
+        >
+          {stacked && timeLabel}
+          <span className="opacity-80">{formatDuration(entry.durationMin)}</span>
+          {earningsEur != null && <span className="opacity-80">{earningsEur.toFixed(2)} €</span>}
         </div>
       </div>
     );
@@ -255,7 +272,7 @@ function EntryChipImpl({
       {...dragProps}
       {...interactiveProps}
       className={cn(
-        'flex w-full items-center truncate rounded px-1 py-0.5 text-[10px] leading-tight font-medium',
+        'inset-ring-foreground/15 flex w-full items-center truncate rounded px-1 py-0.5 text-[10px] leading-tight font-medium inset-ring',
         // Hover lift + focus ring. The chip lives inside a DayCell which
         // itself has a hover background — the chip needs a discernible
         // delta to read as "clickable on top of the cell".

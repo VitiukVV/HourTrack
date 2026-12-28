@@ -131,7 +131,11 @@ export function WeekPicker({
           className={cn('min-w-[14rem] justify-start gap-2', className)}
         >
           <Calendar className="h-4 w-4 opacity-70" />
-          <span className="truncate">{triggerLabel}</span>
+          <span className="truncate">
+            {/* The range together with the week number does not fit a phone row. */}
+            <span className="hidden sm:inline">{`${t('calendar.week')} ${valueISOWeek} · `}</span>
+            {valueRange}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-3" align="start">

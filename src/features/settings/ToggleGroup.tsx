@@ -44,7 +44,7 @@ export function ToggleGroup<T extends string>({
       role="group"
       aria-label={ariaLabel}
       data-testid={testId}
-      className="border-border inline-flex rounded-md border p-0.5"
+      className="border-border inline-flex self-start rounded-md border p-0.5"
     >
       {options.map((opt) => {
         const isActive = opt.value === value;

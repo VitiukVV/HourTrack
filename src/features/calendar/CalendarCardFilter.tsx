@@ -83,7 +83,10 @@ export function CalendarCardFilter() {
                 >
                   <span
                     aria-hidden="true"
-                    className={cn('h-3 w-3 shrink-0 rounded-full', !on && 'opacity-40')}
+                    className={cn(
+                      'inset-ring-foreground/25 h-3 w-3 shrink-0 rounded-full inset-ring',
+                      !on && 'opacity-40',
+                    )}
                     style={{ backgroundColor: card.color }}
                   />
                   <span className="flex-1 truncate">{card.name}</span>

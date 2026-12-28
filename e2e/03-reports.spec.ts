@@ -107,6 +107,6 @@ test('Reports page surfaces totals computed from seeded entries', async ({ page 
   // unambiguous if the table ever surfaces a hours subtotal again.
   const metrics = page.getByTestId('reports-metrics');
   await expect(metrics.getByText('5H 0M')).toBeVisible();
-  // Total earnings: 5h × 25/h = 125.00 EUR.
-  await expect(metrics.getByText(/125\.00 EUR/)).toBeVisible();
+  // Total earnings: 5h × 25/h = 125.00 €.
+  await expect(metrics.getByText(/125\.00 €/)).toBeVisible();
 });

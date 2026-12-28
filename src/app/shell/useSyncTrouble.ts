@@ -8,7 +8,7 @@ import { SCOPE_DRIVE_APPDATA } from '@/lib/google/config';
 
 /** Retries usually win within this time. */
 const FAILING_MS = 60_000;
-/** Nothing exchanged with Drive for this long. */
+/** Nothing exchanged with Drive for this long. Not waited for once the token has expired. */
 const STALE_MS = 60 * 60_000;
 
 export type SyncTrouble =
@@ -41,12 +41,12 @@ export function useSyncTrouble(): SyncTrouble | null {
   if (!tokens || status === 'offline') return null;
   if (tokens.signInLost) return { kind: 'sign-in-lost' };
   if (!failingLong || recovered || lastError === SYNC_UPDATE_REQUIRED) return null;
+  // An expired token that could not be renewed will not pass by itself.
+  if (tokens.accessTokenExpiresAt < Date.now()) return { kind: 'sign-in-lost' };
   if (lastSyncAt && Date.now() - Date.parse(lastSyncAt) < STALE_MS) return null;
   return {
     kind: 'failing',
     error: lastError,
-    signInHelps:
-      tokens.accessTokenExpiresAt < Date.now() ||
-      !tokens.scope.split(' ').includes(SCOPE_DRIVE_APPDATA),
+    signInHelps: !tokens.scope.split(' ').includes(SCOPE_DRIVE_APPDATA),
   };
 }

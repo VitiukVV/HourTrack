@@ -1,14 +1,14 @@
 import { renderHook } from '@testing-library/react';
-import { act } from 'react';
+import { act, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useModalBackButton } from './useModalBackButton';
 
 /**
- * happy-dom's `history.back()` doesn't synchronously emit `popstate` the way
+ * happy-dom's `history.go()` doesn't synchronously emit `popstate` the way
  * real browsers do, so we exercise the hook's two seams directly:
  *
- *   - `history.pushState` / `history.back` — spied via `vi.spyOn` to verify
+ *   - `history.pushState` / `history.go` — spied via `vi.spyOn` to verify
  *     the hook pushes a marker on open and pops it on UI-driven close.
  *   - `popstate` event — dispatched via `window.dispatchEvent` after
  *     manipulating `history.state` to simulate the new top-of-stack the
@@ -19,19 +19,19 @@ import { useModalBackButton } from './useModalBackButton';
  */
 describe('useModalBackButton', () => {
   let pushStateSpy: ReturnType<typeof vi.spyOn>;
-  let backSpy: ReturnType<typeof vi.spyOn>;
+  let goSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     pushStateSpy = vi.spyOn(window.history, 'pushState');
-    backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {
-      // Don't let `history.back()` actually navigate during tests — we only
+    goSpy = vi.spyOn(window.history, 'go').mockImplementation(() => {
+      // Don't let `history.go()` actually navigate during tests — we only
       // assert it was called. A real browser would pop + emit popstate.
     });
   });
 
   afterEach(() => {
     pushStateSpy.mockRestore();
-    backSpy.mockRestore();
+    goSpy.mockRestore();
     window.history.replaceState(null, '');
   });
 
@@ -39,13 +39,16 @@ describe('useModalBackButton', () => {
     window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
   }
 
+  /** The marker is popped one microtask after the modal closes. */
+  const flushPop = () => Promise.resolve();
+
   it('is a no-op while `active` is false', () => {
     const onBack = vi.fn();
     renderHook(({ active }) => useModalBackButton(active, onBack), {
       initialProps: { active: false },
     });
     expect(pushStateSpy).not.toHaveBeenCalled();
-    expect(backSpy).not.toHaveBeenCalled();
+    expect(goSpy).not.toHaveBeenCalled();
     expect(onBack).not.toHaveBeenCalled();
   });
 
@@ -83,22 +86,23 @@ describe('useModalBackButton', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
-  it('pops the marker via history.back() when active flips to false', () => {
+  it('pops the marker via history.go() when active flips to false', async () => {
     const onBack = vi.fn();
     const { rerender } = renderHook(({ active }) => useModalBackButton(active, onBack), {
       initialProps: { active: true },
     });
-    expect(backSpy).not.toHaveBeenCalled();
+    expect(goSpy).not.toHaveBeenCalled();
 
     rerender({ active: false });
+    await flushPop();
 
-    expect(backSpy).toHaveBeenCalledTimes(1);
+    expect(goSpy).toHaveBeenCalledTimes(1);
     // Closing via UI must not double-fire `onBack` (otherwise consumers
     // would attempt to close an already-closed modal in a loop).
     expect(onBack).not.toHaveBeenCalled();
   });
 
-  it('does NOT call history.back() when the modal closed BECAUSE of a popstate', () => {
+  it('does NOT call history.go() when the modal closed BECAUSE of a popstate', async () => {
     // If the user pressed back, the marker has already been popped by the
     // browser. The cleanup must detect this and NOT call back() a second
     // time, otherwise it would pop an extra (unrelated) history entry.
@@ -115,7 +119,8 @@ describe('useModalBackButton', () => {
 
     // The consumer responds to onBack by setting active=false. Cleanup runs.
     rerender({ active: false });
-    expect(backSpy).not.toHaveBeenCalled();
+    await flushPop();
+    expect(goSpy).not.toHaveBeenCalled();
   });
 
   it('carries react-router history bookkeeping over instead of replacing it', () => {
@@ -129,7 +134,7 @@ describe('useModalBackButton', () => {
     expect(marker).toMatchObject({ idx: 4, key: 'abc', __modalId: expect.any(Number) });
   });
 
-  it('re-arms when `onBack` leaves the modal open (dirty-discard confirm)', () => {
+  it('re-arms when `onBack` leaves the modal open (dirty-discard confirm)', async () => {
     // EntryEditModal answers a close request on a dirty form by opening the
     // confirm and staying open. The entry is already spent, so without a
     // re-push the next back press would leave the page.
@@ -151,7 +156,65 @@ describe('useModalBackButton', () => {
 
     // And the re-armed entry is popped normally when the modal finally closes.
     rerender({ active: false });
-    expect(backSpy).toHaveBeenCalledTimes(1);
+    await flushPop();
+    expect(goSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands the entry over when one modal replaces another in the same commit', async () => {
+    // A `back()` here would land after the second modal is up and close it.
+    const { rerender } = renderHook(
+      ({ first }) => {
+        useModalBackButton(first, vi.fn());
+        useModalBackButton(!first, vi.fn());
+      },
+      { initialProps: { first: true } },
+    );
+    rerender({ first: false });
+    await flushPop();
+
+    expect(goSpy).not.toHaveBeenCalled();
+    expect(pushStateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('pops both entries when an editor and its confirm close together', async () => {
+    // Cleanups run parent first, while the confirm's marker covers the editor's.
+    const { rerender } = renderHook(
+      ({ editor, confirm }) => {
+        useModalBackButton(editor, vi.fn());
+        useModalBackButton(confirm, vi.fn());
+      },
+      { initialProps: { editor: true, confirm: false } },
+    );
+    rerender({ editor: true, confirm: true });
+    rerender({ editor: false, confirm: false });
+    await flushPop();
+
+    expect(goSpy).toHaveBeenCalledTimes(1);
+    expect(goSpy).toHaveBeenCalledWith(-2);
+  });
+
+  it('pops only the confirm when the editor under it stays open', async () => {
+    const { rerender } = renderHook(
+      ({ confirm }) => {
+        useModalBackButton(true, vi.fn());
+        useModalBackButton(confirm, vi.fn());
+      },
+      { initialProps: { confirm: false } },
+    );
+    rerender({ confirm: true });
+    rerender({ confirm: false });
+    await flushPop();
+
+    expect(goSpy).toHaveBeenCalledTimes(1);
+    expect(goSpy).toHaveBeenCalledWith(-1);
+  });
+
+  it('keeps a modal open through the StrictMode effect re-run', async () => {
+    renderHook(() => useModalBackButton(true, vi.fn()), { wrapper: StrictMode });
+    await flushPop();
+
+    expect(goSpy).not.toHaveBeenCalled();
+    expect(pushStateSpy).toHaveBeenCalledTimes(1);
   });
 
   it('does not re-arm on an ordinary re-render while the entry is still up', () => {

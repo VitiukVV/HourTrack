@@ -6,9 +6,10 @@ import { CALENDAR_API_BASE } from '@/lib/google/calendar';
  * `lib/google/calendar.ts` sends; anything else is 400.
  *
  * A deleted event stays as `cancelled`, as in Google: its id cannot be
- * inserted again (409), and patching it answers 404 unless the patch sets
- * `status: 'confirmed'`, which restores it. The restore is an assumption about
- * the real API; `refuseRestore` models the opposite answer.
+ * inserted again (409), and patching it answers 200 but leaves it deleted,
+ * unless the patch sets `status: 'confirmed'`, which restores it. Both were
+ * checked against the real API (2026-12-28); `patchesDeleted = false` and
+ * `refuseRestore` model the opposite answers.
  */
 
 export interface FakeEvent {
@@ -29,7 +30,7 @@ export class FakeCalendar {
   listError = '';
   refuseRestore = false;
   /** Answer a patch of a deleted event with 200, leaving it deleted, instead of 404. */
-  patchesDeleted = false;
+  patchesDeleted = true;
   /** Apply the next insert but lose its answer, as a dropped connection does. */
   loseNextInsertAnswer = false;
 
@@ -88,7 +89,9 @@ export class FakeCalendar {
     if (method === 'PATCH') {
       const restores = body.status === 'confirmed' && !this.refuseRestore;
       if (event.status === 'cancelled' && !restores) {
-        return this.patchesDeleted ? reply(200, { id: event.id }) : reply(404, {});
+        return this.patchesDeleted
+          ? reply(200, { id: event.id, status: 'cancelled' })
+          : reply(404, {});
       }
       event.status = 'confirmed';
       event.body = { ...event.body, ...body };

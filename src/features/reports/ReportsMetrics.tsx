@@ -5,7 +5,7 @@ import { formatDuration } from '@/shared/utils';
 /**
  * Two large summary cards at the top of /reports:
  *   - Total time (formatted via `formatDuration`)
- *   - Total earnings (`.toFixed(2)` + " EUR")
+ *   - Total earnings (`.toFixed(2)` + " €")
  *
  * S29 Task 20: when the report includes monthly-retainer income, the earnings
  * card gains a sub-line breaking out the retainer portion
@@ -38,13 +38,13 @@ export function ReportsMetrics({
       </div>
       <div className="border-border bg-card rounded-md border p-4">
         <p className="text-muted-foreground text-sm">{t('reports.metrics.totalEarnings')}</p>
-        <p className="mt-1 text-3xl font-semibold tracking-tight">{totalEarnings.toFixed(2)} EUR</p>
+        <p className="mt-1 text-3xl font-semibold tracking-tight">{totalEarnings.toFixed(2)} €</p>
         {monthlyContribution > 0 && (
           <p
             className="text-muted-foreground mt-1 text-xs"
             data-testid="reports-metrics-monthly-contribution"
           >
-            {t('reports.metrics.monthlyContribution')}: {monthlyContribution.toFixed(2)} EUR
+            {t('reports.metrics.monthlyContribution')}: {monthlyContribution.toFixed(2)} €
           </p>
         )}
       </div>

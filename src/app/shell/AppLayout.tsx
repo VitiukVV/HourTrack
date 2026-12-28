@@ -101,7 +101,7 @@ export function AppLayout() {
         {showCardsHeader && <CardsHeader calendarFiltered={location.pathname === '/'} />}
       </div>
 
-      <div className="px-4">
+      <div className="mx-auto w-full max-w-6xl px-4">
         <SyncTroubleBanner />
         <DueRemindersBanner />
       </div>
@@ -133,7 +133,8 @@ export function AppLayout() {
                   // target on the mobile-only bottom nav.
                   // Spec 015: five items at 360 px — tight padding, and a
                   // label that still does not fit is cut, never wrapped.
-                  'flex min-h-[44px] min-w-0 flex-1 items-center justify-center border-t-2 px-1 py-3 text-center text-xs transition-colors',
+                  // `flex-auto`: long labels take the room short ones leave.
+                  'flex min-h-[44px] min-w-0 flex-auto items-center justify-center border-t-2 px-1 py-3 text-center text-xs transition-colors',
                   isActive
                     ? 'border-primary bg-primary/5 text-foreground font-medium'
                     : 'text-muted-foreground border-transparent',
