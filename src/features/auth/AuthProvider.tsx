@@ -180,7 +180,7 @@ export function AuthProvider({ children, exclusive = runNow }: AuthProviderProps
     };
     // We deliberately re-run only when the access token identity changes —
     // not on every cached profile re-write.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [tokens?.accessToken]);
 
   // Signing in again after Google ended the session: preselect the account.

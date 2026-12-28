@@ -102,7 +102,7 @@ describe('CardModal — a new rate (spec 021)', () => {
   };
   /** The card as saved: what the mutation does with the stored row. */
   const saved = (stored: Card = card) => {
-    const { patch, newRate } = updateMutateAsync.mock.calls[0]?.[0] as {
+    const { patch, newRate } = updateMutateAsync.mock.calls[0]![0] as {
       patch: Partial<Card>;
       newRate?: CardRate & { from: string | null };
     };

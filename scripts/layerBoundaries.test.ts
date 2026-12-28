@@ -1,35 +1,22 @@
-import { ESLint } from 'eslint';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { execPath } from 'node:process';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import config from '../oxlint.config';
 
 /**
- * Spec 002 — regression test for the layer edges in the root `eslint.config.js`.
+ * Spec 002 — regression test for the layer edges in the root `oxlint.config.ts`.
  * `pnpm lint` only proves today's code is clean; this proves the rules still
- * fire (a later config block for the same rule silently replaces their options,
- * a widened ignore or a glob typo turns them off).
+ * fire (a later override for the same rule silently replaces its options, a
+ * widened ignore or a glob typo turns them off).
+ *
+ * oxlint has no in-process API, so every case becomes a file in a temporary
+ * tree with the same layout, and one run lints them all.
  */
-// cwd is the repo root (where vitest and `pnpm lint` run); ESLint matches the
-// config globs relative to it.
-// The linted paths are virtual, so the type-aware block (spec 009) has no
-// program to put them in; turn it off here — this test is about import edges.
-const eslint = new ESLint({
-  overrideConfig: {
-    languageOptions: { parserOptions: { projectService: false } },
-    rules: { '@typescript-eslint/no-floating-promises': 'off' },
-  },
-});
-
-// The first lint loads the config and every plugin — seconds under a full
-// parallel test run, past the default per-test timeout. Pay it once here.
-beforeAll(async () => {
-  await eslint.calculateConfigForFile('src/lib/a.ts');
-}, 30_000);
-
-async function isRestricted(filePath: string, code: string): Promise<boolean> {
-  const [result] = await eslint.lintText(code, { filePath });
-  return (result?.messages ?? []).some(
-    (m) => m.ruleId === 'no-restricted-imports' || m.ruleId === 'no-restricted-syntax',
-  );
-}
+const RULES = /no-restricted-imports|no-voided-mutate-async/;
 
 const staticImport = (spec: string) => `import x from '${spec}';\nexport default x;\n`;
 const namedImport = (name: string, spec: string) =>
@@ -38,7 +25,7 @@ const voidedMutate =
   'declare const m: { mutateAsync(v: number): Promise<void> };\nvoid m.mutateAsync(1);\n';
 const dynamicImport = (spec: string) => `export const load = () => import('${spec}');\n`;
 
-describe.each([
+const CASES: [file: string, code: string, blocked: boolean][] = [
   // shared (domain types + pure utils) sits below everything, lib included
   ['src/shared/utils/a.ts', staticImport('@/lib/date'), true],
   ['src/shared/utils/a.ts', staticImport('../../features/x/a'), true],
@@ -76,8 +63,57 @@ describe.each([
   ['src/features/x/a.test.tsx', voidedMutate, false],
   // tests are exempt
   ['src/lib/a.test.ts', staticImport('@/features/x/a'), false],
-])('%s', (file, code, blocked) => {
-  it(`${blocked ? 'rejects' : 'allows'} ${code.trim().split('\n')[0]}`, async () => {
-    expect(await isRestricted(file, code)).toBe(blocked);
+];
+
+/** Each case in a file of its own, next to the path it stands for. */
+const caseFile = (file: string, index: number) => file.replace(/([^/]+)$/, `case${index}-$1`);
+
+let root: string;
+const flagged = new Set<string>();
+
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), 'hourtrack-lint-'));
+  // Config globs are relative to the config file, so it goes to the tree's root.
+  const plugin = resolve('scripts/oxlint-plugin.mjs');
+  const options = { ...config.options, typeAware: false };
+  writeFileSync(
+    join(root, '.oxlintrc.json'),
+    JSON.stringify({ ...config, options, jsPlugins: [plugin] }),
+  );
+  CASES.forEach(([file, code], index) => {
+    const path = join(root, caseFile(file, index));
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, code);
   });
+
+  let output: string;
+  try {
+    output = execFileSync(
+      execPath,
+      [resolve('node_modules/oxlint/bin/oxlint'), '--format', 'json'],
+      { cwd: root, encoding: 'utf8' },
+    );
+  } catch (err) {
+    // Exit code 1 = problems found, which is what most cases are for.
+    output = (err as { stdout: string }).stdout;
+  }
+  const report = JSON.parse(output) as {
+    number_of_files: number;
+    diagnostics: { code: string; filename: string }[];
+  };
+  expect(report.number_of_files).toBe(CASES.length);
+  for (const { code, filename } of report.diagnostics) {
+    if (RULES.test(code)) flagged.add(filename.replaceAll('\\', '/'));
+  }
+}, 30_000);
+
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe('layer boundaries', () => {
+  it.each(CASES.map((c, index) => [...c, index] as const))(
+    '%s: %s → blocked: %s',
+    (file, _code, blocked, index) => {
+      expect(flagged.has(caseFile(file, index))).toBe(blocked);
+    },
+  );
 });

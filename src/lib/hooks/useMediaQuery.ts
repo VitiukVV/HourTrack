@@ -52,7 +52,7 @@ export function useMediaQuery(query: string): boolean {
       mql.addEventListener('change', onChange);
       return () => mql.removeEventListener('change', onChange);
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     const legacy = mql as any;
     if (typeof legacy.addListener === 'function') {
       legacy.addListener(onChange);

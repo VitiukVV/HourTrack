@@ -64,7 +64,7 @@ sharing. One Google account = one HourTrack instance.
 | Drive / Calendar | `fetch` against Google REST v3 APIs               |
 | Hosting          | Vercel (free tier, default domain)                |
 | Package manager  | pnpm 10                                           |
-| Code quality     | ESLint 9 (flat config) + Prettier + Husky         |
+| Code quality     | oxlint (type-aware) + Prettier + Husky            |
 | Testing          | Vitest + React Testing Library + Playwright       |
 
 ## Architecture
@@ -215,7 +215,7 @@ HourTrack/
 | ------------------------ | ---------------------------------------------- |
 | `pnpm dev`               | Vite dev server on http://localhost:5173.      |
 | `pnpm build`             | Typecheck + production build into `dist/`.     |
-| `pnpm lint`              | ESLint (flat config).                          |
+| `pnpm lint`              | oxlint, type-aware (`oxlint.config.ts`).       |
 | `pnpm typecheck`         | TS strict typecheck (app, configs, e2e).       |
 | `pnpm test`              | Vitest unit tests.                             |
 | `pnpm e2e`               | Playwright E2E (against `pnpm preview` build). |

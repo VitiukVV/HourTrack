@@ -57,7 +57,7 @@ export function ReminderBell() {
     () => open.filter((r) => isReminderDue(r, now)).length,
     // `now` is a fresh Date each render; depend on the list identity + the
     // minute so the memo recomputes on data change / scheduler tick.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [open],
   );
 
