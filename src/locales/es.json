@@ -64,9 +64,9 @@
     "hourly": "Por hora",
     "fixed": "Fija",
     "monthly": "Mensual",
-    "hourlyRate": "Tarifa por hora (EUR/h)",
-    "fixedTotal": "Total fijo (EUR)",
-    "monthlyTotal": "Total mensual (EUR)",
+    "hourlyRate": "Tarifa por hora (€/h)",
+    "fixedTotal": "Total fijo (€)",
+    "monthlyTotal": "Total mensual (€)",
     "defaultNote": "Nota predeterminada",
     "defaultNotePlaceholder": "Nota opcional adjunta a cada entrada",
     "archive": "Archivar",
@@ -109,9 +109,9 @@
       "from": "La nueva tarifa se aplica desde",
       "forAll": "Aplicar a todos los registros, también a los antiguos",
       "wholeMonth": "La tarifa mensual cambia el día 1: se aplicará desde el {{date}}.",
-      "hourly": "{{amount}} EUR/h",
-      "fixed": "{{amount}} EUR por registro",
-      "monthly": "{{amount}} EUR/mes",
+      "hourly": "{{amount}} €/h",
+      "fixed": "{{amount}} € por registro",
+      "monthly": "{{amount}} €/mes",
       "since": "{{rate}} — desde el {{date}}",
       "first": "{{rate}} — al principio"
     },
@@ -192,7 +192,7 @@
       "hours": "Horas",
       "minutes": "Minutos",
       "useCustomPayment": "Pago personalizado",
-      "customPaymentAmount": "Importe (EUR)",
+      "customPaymentAmount": "Importe (€)",
       "customPaymentHint": "Omite horas × tarifa",
       "note": "Nota",
       "notePlaceholder": "Nota opcional para esta entrada",
@@ -381,7 +381,7 @@
   },
   "googleCalendar": {
     "connected": "Conectado al calendario «{{calendarName}}»",
-    "notConnected": "No conectado.",
+    "connectedNoCalendar": "Conectado. El calendario «{{calendarName}}» aparecerá tras tu primer registro.",
     "calendarName": "HourTrack",
     "openInGoogle": "Abrir en Google Calendar",
     "resyncAll": "Re-sincronizar todo",
@@ -523,7 +523,7 @@
       "notePlaceholder": "Nota opcional",
       "remove": "Eliminar pago",
       "removeTitle": "¿Eliminar este pago?",
-      "removeBody": "{{amount}} EUR de {{card}} dejarán de contar como recibidos.",
+      "removeBody": "{{amount}} € de {{card}} dejarán de contar como recibidos.",
       "removeConfirm": "Eliminar"
     },
     "history": {
@@ -551,7 +551,7 @@
     },
     "entry": {
       "markPaid": "Marcar pagado",
-      "paid": "Pagado {{amount}} EUR"
+      "paid": "Pagado {{amount}} €"
     },
     "debts": {
       "title": "Deudas de meses anteriores",
@@ -724,6 +724,14 @@
       }
     },
     "releases": {
+      "v1_20_2": {
+        "title": "Pequeñas correcciones",
+        "items": [
+          "Los importes de la aplicación usan siempre el signo €.",
+          "En Informes, en el teléfono, el botón «Restablecer» se ve sin desplazarse.",
+          "Ajustes muestra Google Calendar como conectado incluso antes del primer registro."
+        ]
+      },
       "v1_20_1": {
         "title": "Más fácil de leer",
         "items": [

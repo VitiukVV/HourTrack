@@ -373,7 +373,7 @@ export function EntryEditor({
           <div className="text-sm">
             <span className="text-muted-foreground">{t('entries.editor.earnings')}: </span>
             <span data-testid="entry-editor-earnings" className="font-medium">
-              {previewEarnings.toFixed(2)} EUR
+              {previewEarnings.toFixed(2)} €
             </span>
           </div>
           <div className="ml-auto flex gap-2">
@@ -402,7 +402,7 @@ export function EntryEditor({
         </div>
       </form>
 
-      {/* Spec 010 — «Mark paid» / «Paid X EUR». Outside the form: the payment
+      {/* Spec 010 — «Mark paid» / «Paid X €». Outside the form: the payment
           sheet's own submit would otherwise bubble into this one. */}
       <EntryPaymentControl entry={entry} card={card} allCardEntries={allCardEntries} />
 

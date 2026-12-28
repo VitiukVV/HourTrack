@@ -153,7 +153,7 @@ describe('WeekView', () => {
     renderWeek();
     const col = await screen.findByTestId('week-day-2026-05-13');
     await waitFor(() => expect(col.textContent).toContain('Retainer'));
-    expect(col.textContent).not.toContain('EUR');
+    expect(col.textContent).not.toContain('€');
   });
 
   it('renders DD.MM in column headers', async () => {

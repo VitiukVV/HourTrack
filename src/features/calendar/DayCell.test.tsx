@@ -159,7 +159,7 @@ describe('DayCell — S21 footer removal (UR-21-2)', () => {
     renderCell({ entries });
     const cell = screen.getByTestId('day-cell-2026-05-15');
     // No "EUR" copy anywhere in the cell — the footer is gone.
-    expect(cell.textContent).not.toMatch(/EUR/);
+    expect(cell.textContent).not.toMatch(/€|EUR/);
     // Sanity: chips themselves still rendered.
     expect(cell.querySelectorAll('[data-testid="entry-chip"]').length).toBeGreaterThan(0);
   });
@@ -170,7 +170,7 @@ describe('DayCell — S21 footer removal (UR-21-2)', () => {
     const cell = screen.getByTestId('day-cell-2026-05-15');
     // The chip is now name-only (S21 EntryChip change), so there's no
     // "1h 0m" anywhere in the cell.
-    expect(cell.textContent).not.toMatch(/1h 0m|0\.00 EUR/);
+    expect(cell.textContent).not.toMatch(/1h 0m|0\.00 €/);
   });
 });
 

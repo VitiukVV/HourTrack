@@ -134,7 +134,7 @@ describe('EntryChip — row variant', () => {
     render(<EntryChip entry={makeEntry()} card={makeCard()} variant="row" earningsEur={42.5} />);
 
     const chip = screen.getByTestId('entry-chip');
-    expect(chip.textContent).toContain('42.50 EUR');
+    expect(chip.textContent).toContain('42.50 €');
   });
 
   it('still surfaces the card color regardless of variant (S19: bg in bar, left-border in row)', () => {

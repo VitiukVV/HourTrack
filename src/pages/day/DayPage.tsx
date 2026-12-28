@@ -170,7 +170,7 @@ function DayPageBody({ date }: DayPageBodyProps) {
             <span className="text-muted-foreground">{t('dayPage.dayTotal')}: </span>
             <span className="font-medium">{formatDuration(totalMin)}</span>
             <span className="text-muted-foreground"> · </span>
-            <span className="font-medium">{totalEarnings.toFixed(2)} EUR</span>
+            <span className="font-medium">{totalEarnings.toFixed(2)} €</span>
           </div>
         )}
       </div>
@@ -204,7 +204,7 @@ interface DayPageEntryRowProps {
  * Bridges the calendar-range read and the full per-card entry list. We
  * prefer the latter when present (fixed-rate split needs the FULL period),
  * but fall back to the range bucket on first render so the UI never shows
- * "0.00 EUR" for a beat.
+ * "0.00 €" for a beat.
  */
 function DayPageEntryRow({ entry, card, fallbackBucket }: DayPageEntryRowProps) {
   const fullSetQuery = useEntriesByCardQuery(card?.id);

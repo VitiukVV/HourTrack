@@ -64,9 +64,9 @@
     "hourly": "Hourly",
     "fixed": "Fixed",
     "monthly": "Monthly",
-    "hourlyRate": "Hourly rate (EUR/h)",
-    "fixedTotal": "Fixed total (EUR)",
-    "monthlyTotal": "Monthly total (EUR)",
+    "hourlyRate": "Hourly rate (€/h)",
+    "fixedTotal": "Fixed total (€)",
+    "monthlyTotal": "Monthly total (€)",
     "defaultNote": "Default note",
     "defaultNotePlaceholder": "Optional note attached to every entry",
     "archive": "Archive",
@@ -109,9 +109,9 @@
       "from": "New rate applies from",
       "forAll": "Apply to all entries, including old ones",
       "wholeMonth": "A monthly rate changes on the 1st: it will apply from {{date}}.",
-      "hourly": "{{amount}} EUR/h",
-      "fixed": "{{amount}} EUR per entry",
-      "monthly": "{{amount}} EUR/month",
+      "hourly": "{{amount}} €/h",
+      "fixed": "{{amount}} € per entry",
+      "monthly": "{{amount}} €/month",
       "since": "{{rate}} — from {{date}}",
       "first": "{{rate}} — at first"
     },
@@ -191,7 +191,7 @@
       "hours": "Hours",
       "minutes": "Minutes",
       "useCustomPayment": "Custom payment",
-      "customPaymentAmount": "Amount (EUR)",
+      "customPaymentAmount": "Amount (€)",
       "customPaymentHint": "Bypasses hours × rate",
       "note": "Note",
       "notePlaceholder": "Optional note for this entry",
@@ -380,7 +380,7 @@
   },
   "googleCalendar": {
     "connected": "Connected to \"{{calendarName}}\" calendar",
-    "notConnected": "Not connected.",
+    "connectedNoCalendar": "Connected. The “{{calendarName}}” calendar will appear after your first entry.",
     "calendarName": "HourTrack",
     "openInGoogle": "Open in Google Calendar",
     "resyncAll": "Re-sync all entries",
@@ -522,7 +522,7 @@
       "notePlaceholder": "Optional note",
       "remove": "Remove payment",
       "removeTitle": "Remove this payment?",
-      "removeBody": "{{amount}} EUR from {{card}} will no longer count as received.",
+      "removeBody": "{{amount}} € from {{card}} will no longer count as received.",
       "removeConfirm": "Remove"
     },
     "history": {
@@ -550,7 +550,7 @@
     },
     "entry": {
       "markPaid": "Mark paid",
-      "paid": "Paid {{amount}} EUR"
+      "paid": "Paid {{amount}} €"
     },
     "debts": {
       "title": "Debts for past months",
@@ -723,6 +723,14 @@
       }
     },
     "releases": {
+      "v1_20_2": {
+        "title": "Small fixes",
+        "items": [
+          "Amounts in the app now always use the € sign.",
+          "In Reports on a phone, the “Reset” button is visible without scrolling.",
+          "Settings show Google Calendar as connected even before the first entry."
+        ]
+      },
       "v1_20_1": {
         "title": "Easier to read",
         "items": [

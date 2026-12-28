@@ -64,9 +64,9 @@
     "hourly": "Погодинна",
     "fixed": "Фіксована",
     "monthly": "Місячна",
-    "hourlyRate": "Погодинна ставка (EUR/год)",
-    "fixedTotal": "Фіксована сума (EUR)",
-    "monthlyTotal": "Сума за місяць (EUR)",
+    "hourlyRate": "Погодинна ставка (€/год)",
+    "fixedTotal": "Фіксована сума (€)",
+    "monthlyTotal": "Сума за місяць (€)",
     "defaultNote": "Нотатка за замовчуванням",
     "defaultNotePlaceholder": "Необов'язкова нотатка для кожного запису",
     "archive": "Архівувати",
@@ -109,9 +109,9 @@
       "from": "Нова ставка діє з",
       "forAll": "Застосувати до всіх записів, і старих теж",
       "wholeMonth": "Місячна ставка міняється з першого числа: діятиме з {{date}}.",
-      "hourly": "{{amount}} EUR/год",
-      "fixed": "{{amount}} EUR за запис",
-      "monthly": "{{amount}} EUR/місяць",
+      "hourly": "{{amount}} €/год",
+      "fixed": "{{amount}} € за запис",
+      "monthly": "{{amount}} €/місяць",
       "since": "{{rate}} — з {{date}}",
       "first": "{{rate}} — спочатку"
     },
@@ -193,7 +193,7 @@
       "hours": "Години",
       "minutes": "Хвилини",
       "useCustomPayment": "Спеціальна оплата",
-      "customPaymentAmount": "Сума (EUR)",
+      "customPaymentAmount": "Сума (€)",
       "customPaymentHint": "Обходить розрахунок години × ставка",
       "note": "Нотатка",
       "notePlaceholder": "Необов'язкова нотатка для цього запису",
@@ -382,7 +382,7 @@
   },
   "googleCalendar": {
     "connected": "Підключено до календаря «{{calendarName}}»",
-    "notConnected": "Не підключено.",
+    "connectedNoCalendar": "Підключено. Календар «{{calendarName}}» з’явиться після першого запису.",
     "calendarName": "HourTrack",
     "openInGoogle": "Відкрити в Google Calendar",
     "resyncAll": "Синхронізувати все",
@@ -530,7 +530,7 @@
       "notePlaceholder": "Необовʼязкова нотатка",
       "remove": "Видалити оплату",
       "removeTitle": "Видалити цю оплату?",
-      "removeBody": "{{amount}} EUR від {{card}} більше не рахуватиметься отриманими.",
+      "removeBody": "{{amount}} € від {{card}} більше не рахуватиметься отриманими.",
       "removeConfirm": "Видалити"
     },
     "history": {
@@ -558,7 +558,7 @@
     },
     "entry": {
       "markPaid": "Заплатили",
-      "paid": "Оплачено {{amount}} EUR"
+      "paid": "Оплачено {{amount}} €"
     },
     "debts": {
       "title": "Борги за минулі місяці",
@@ -731,6 +731,14 @@
       }
     },
     "releases": {
+      "v1_20_2": {
+        "title": "Дрібні виправлення",
+        "items": [
+          "Суми в застосунку всюди позначені знаком €.",
+          "У звітах на телефоні кнопку «Скинути» видно одразу, без прокрутки.",
+          "Налаштування показують, що Google Calendar підключено, ще до першого запису."
+        ]
+      },
       "v1_20_1": {
         "title": "Читати стало легше",
         "items": [

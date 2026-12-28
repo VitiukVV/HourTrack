@@ -6,10 +6,11 @@ import { useSettingsQuery } from './useSettings';
 export interface CalendarConnection {
   isAuthed: boolean;
   hasCalendarScope: boolean;
+  /** `null` until the first synced entry or reminder creates the calendar. */
   calendarId: string | null;
   /** The user turned the calendar off (spec 019). */
   isOff: boolean;
-  /** Signed in, Calendar scope granted, not turned off and the HourTrack calendar exists. */
+  /** Signed in, Calendar scope granted and not turned off: changes reach Google Calendar. */
   isConnected: boolean;
 }
 
@@ -27,6 +28,6 @@ export function useCalendarConnection(): CalendarConnection {
     hasCalendarScope,
     calendarId,
     isOff,
-    isConnected: isAuthed && hasCalendarScope && !isOff && calendarId != null,
+    isConnected: isAuthed && hasCalendarScope && !isOff,
   };
 }

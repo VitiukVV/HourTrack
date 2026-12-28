@@ -252,7 +252,7 @@ function EntryChipImpl({
         >
           {stacked && timeLabel}
           <span className="opacity-80">{formatDuration(entry.durationMin)}</span>
-          {earningsEur != null && <span className="opacity-80">{earningsEur.toFixed(2)} EUR</span>}
+          {earningsEur != null && <span className="opacity-80">{earningsEur.toFixed(2)} €</span>}
         </div>
       </div>
     );

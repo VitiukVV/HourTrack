@@ -56,7 +56,9 @@ export function CalendarSection() {
   } else if (isOff) {
     statusCopy = t('googleCalendar.off');
   } else if (!calendarId) {
-    statusCopy = t('googleCalendar.notConnected');
+    statusCopy = t('googleCalendar.connectedNoCalendar', {
+      calendarName: t('googleCalendar.calendarName'),
+    });
   } else {
     statusCopy = t('googleCalendar.connected', { calendarName: t('googleCalendar.calendarName') });
   }
