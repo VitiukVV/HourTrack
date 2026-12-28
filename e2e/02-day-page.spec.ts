@@ -44,6 +44,7 @@ test('Add entry to DayPage via the picker, entry appears, day total updates', as
         color: '#10B981',
         position: 0,
         defaultDurationMin: 120,
+        defaultStartMinutes: 600,
         rateType: 'hourly',
         hourlyRate: 50,
         fixedTotal: null,

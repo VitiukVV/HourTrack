@@ -723,6 +723,13 @@
       }
     },
     "releases": {
+      "v1_20_3": {
+        "title": "Calendar and Google sign-in",
+        "items": [
+          "An event you deleted in Google Calendar comes back again when you edit the entry or reminder: from the second change.",
+          "When your Google sign-in has expired, the offer to sign in again appears after about a minute, not an hour."
+        ]
+      },
       "v1_20_2": {
         "title": "Small fixes",
         "items": [

@@ -150,6 +150,14 @@ describe('calendar client', () => {
       expect(captured!.body).toEqual({ summary: 'New' });
     });
 
+    it('reports a deleted event as gone though Google answers 200', async () => {
+      const fetchImpl = (async () =>
+        jsonResponse(200, { id: 'evt-1', status: 'cancelled' })) as typeof fetch;
+      await expect(
+        patchEvent('cal-1', 'evt-1', { summary: 'New' }, { accessToken: 'tk', fetchImpl }),
+      ).rejects.toBeInstanceOf(CalendarNotFoundError);
+    });
+
     it('clears legacy all-day date fields when patching to a time-bound shape', async () => {
       // Regression: events created pre-S16b are all-day (start.date /
       // end.date populated on the remote). Patching with only `dateTime`

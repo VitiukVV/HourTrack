@@ -724,6 +724,13 @@
       }
     },
     "releases": {
+      "v1_20_3": {
+        "title": "Calendario e inicio de sesión en Google",
+        "items": [
+          "Un evento que eliminaste en Google Calendar vuelve a aparecer al editar el registro o el recordatorio: a partir del segundo cambio.",
+          "Cuando caduca tu sesión de Google, la opción de volver a iniciarla aparece en un minuto aproximadamente, no en una hora."
+        ]
+      },
       "v1_20_2": {
         "title": "Pequeñas correcciones",
         "items": [

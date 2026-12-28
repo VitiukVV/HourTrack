@@ -34,6 +34,7 @@
 
 1. **Given** sync has failed for over a minute and nothing has synced for over an hour, **Then** a
    banner says so in words, with «Sign in again» when that can help, else «Try again».
+   When the access token has expired and could not be renewed, one minute is enough.
 2. A short failure, being offline, or a required update (which has its own message) shows no banner.
 
 ### US4 — Persistent storage (P3)
